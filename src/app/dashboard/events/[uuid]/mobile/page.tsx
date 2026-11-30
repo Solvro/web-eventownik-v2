@@ -1,7 +1,9 @@
+import { Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { buttonVariants } from "@/components/ui/button";
 import { API_URL } from "@/lib/api";
 import { verifySession } from "@/lib/session";
 import type { Event } from "@/types/event";
@@ -87,9 +89,18 @@ export default async function DashboardEventMobilePage({
 
   return (
     <div className="flex grow flex-col gap-6 pb-20 sm:pb-0">
-      <div>
-        <h1 className="text-3xl font-bold">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("description")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">{t("title")}</h1>
+          <p className="text-muted-foreground text-sm">{t("description")}</p>
+        </div>
+        <a
+          href={`/dashboard/events/${uuid}/mobile/photos-export`}
+          download
+          className={buttonVariants({ variant: "outline" })}
+        >
+          <Download /> {t("exportPhotos")}
+        </a>
       </div>
       <MobileAdminTabs
         eventUuid={uuid}

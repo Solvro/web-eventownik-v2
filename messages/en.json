@@ -792,6 +792,7 @@
     "invalidUuid": "Invalid resource UUID"
   },
   "MobileAdmin": {
+    "exportPhotos": "Export photos",
     "title": "Mobile app",
     "description": "Enable the app for your event's participants and manage its content.",
     "tabs": {

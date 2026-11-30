@@ -791,6 +791,7 @@
     "invalidUuid": "Nieprawidłowe UUID zasobu"
   },
   "MobileAdmin": {
+    "exportPhotos": "Eksportuj zdjęcia",
     "title": "Aplikacja mobilna",
     "description": "Włącz aplikację dla uczestników wydarzenia i zarządzaj jej treścią.",
     "tabs": {
