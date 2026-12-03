@@ -318,11 +318,11 @@ export const MultiSelect = React.forwardRef<
                 </div>
               </div>
             ) : (
-              <div className="mx-auto flex w-full items-center justify-between">
-                <span className="text-muted-foreground mx-3 text-sm">
+              <div className="flex w-full items-center justify-between gap-2">
+                <span className="text-muted-foreground mx-3 truncate text-sm">
                   {placeholder}
                 </span>
-                <ChevronDown className="text-muted-foreground mx-2 h-4 cursor-pointer" />
+                <ChevronDown className="text-muted-foreground mx-2 size-4 cursor-pointer" />
               </div>
             )}
           </Button>

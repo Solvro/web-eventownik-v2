@@ -2,6 +2,7 @@ import type { Row } from "@tanstack/react-table";
 import { createColumnHelper } from "@tanstack/react-table";
 import type { useTranslations as UseTranslations } from "next-intl";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { legacyTranslate } from "@/lib/utils";
 import type { Attribute } from "@/types/attributes";
@@ -121,10 +122,22 @@ export function createColumns(
             const normalized = rawValue
               .replaceAll(/^{|}$/g, "")
               .replaceAll('"', "");
-            const values = new Set(
-              normalized === "" ? [] : normalized.split(","),
+            const values = normalized === "" ? [] : normalized.split(",");
+            const hasOtherValue = values.some((value) => {
+              return (
+                value.trim() !== "" &&
+                !(attribute.config.options ?? []).some(
+                  (option) => option.trim() === value.trim(),
+                )
+              );
+            });
+
+            return filterValue.some((value) =>
+              value === OTHER_VALUE_LABEL &&
+              attribute.config.allowOther === true
+                ? hasOtherValue
+                : values.includes(String(value)),
             );
-            return filterValue.some((value) => values.has(value as string));
           }
 
           // Checkbox values are booleans from the backend, but strings after editing in the table
@@ -134,8 +147,23 @@ export function createColumns(
 
           // Special case when attribute of single select type is set empty
           // Check implementation of AttributeInput for explanation
-          if (rowValue === " " && filterValue.includes(null)) {
+          if (rowValue == null && filterValue.includes(null)) {
             return true;
+          }
+
+          if (attribute.type === "select") {
+            const isOtherValue =
+              attribute.config.allowOther === true &&
+              typeof rowValue === "string" &&
+              rowValue.trim() !== "" &&
+              !(attribute.config.options ?? []).some(
+                (option) => option.trim() === rowValue.trim(),
+              );
+
+            return (
+              (filterValue.includes(OTHER_VALUE_LABEL) && isOtherValue) ||
+              filterValue.includes(rowValue)
+            );
           }
 
           return filterValue.includes(rowValue);
@@ -144,6 +172,7 @@ export function createColumns(
           <div className="flex items-center gap-1">
             <FilterButton
               attributeType={attribute.type}
+              allowOther={attribute.config.allowOther}
               options_={attribute.config.options}
               blocks={blocks}
               column={info.column}

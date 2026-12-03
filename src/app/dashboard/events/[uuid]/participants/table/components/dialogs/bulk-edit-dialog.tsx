@@ -6,6 +6,7 @@ import { Loader, PencilLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -57,7 +58,7 @@ export function BulkEditDialog({
   const [open, setOpen] = useState(false);
   const [selectedattributeUuid, setSelectedattributeUuid] =
     useState<string>("");
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState<string | undefined>("");
   const [isSaving, setIsSaving] = useState(false);
 
   const selectedRows = table.getSelectedRowModel().rows;
@@ -110,10 +111,17 @@ export function BulkEditDialog({
 
     if (failedCount === 0) {
       toast({ title: t("bulkEditSuccess") });
+      const savedValue =
+        selectedAttribute.type === "select" &&
+        typeof value === "string" &&
+        value.startsWith(OTHER_VALUE_LABEL)
+          ? value.slice(OTHER_VALUE_LABEL.length)
+          : value;
+
       for (const row of selectedRows) {
         table.options.meta?.updateData(row.index, {
           ...row.original,
-          [selectedAttribute.uuid]: value,
+          [selectedAttribute.uuid]: savedValue,
         });
       }
       setOpen(false);
@@ -200,7 +208,9 @@ export function BulkEditDialog({
                 attribute={selectedAttribute}
                 blocks={blocks}
                 value={value}
-                onChange={setValue}
+                onChange={(nextValue) => {
+                  setValue(nextValue);
+                }}
                 idPrefix={`bulk-${selectedAttribute.uuid}`}
               />
             </div>

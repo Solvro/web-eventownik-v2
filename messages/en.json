@@ -181,7 +181,6 @@
     "unnamedEmail": "email",
     "backToTemplates": "Back to templates",
     "editEmailTemplate": "Edit email template",
-    "copy": "Copy",
     "duplicate": "Duplicate",
     "resourceDuplicated": "{resourceType} has been duplicated",
     "resourceDuplicatedWithName": "Created a copy of {resourceType} ''{resourceName}''",
@@ -457,7 +456,6 @@
     "newOption": "New option",
     "addOption": "Add option",
     "visibleAttributesForParticipants": "Attributes shown to participants",
-    "selectAttributesToDisplay": "Select attributes to display",
     "anonymousRegistrationsInfo": "If no attributes are selected, registrations will be anonymous — participants will only see the number of occupied spots.",
     "allowMultipleSelection": "Allow multiple selection",
     "maxSelectedBlocks": "Maximum number of selected blocks",
@@ -557,7 +555,12 @@
     "closingDateTime": "Closing date and time",
     "openTimeRequired": "Opening time cannot be empty",
     "closeTimeRequired": "Closing time cannot be empty",
-    "closeDateMustBeAfterOpenDate": "Closing date must be after the opening date"
+    "closeDateMustBeAfterOpenDate": "Closing date must be after the opening date",
+    "duplicate": "Duplicate",
+    "optionAlreadyExists": "This option is already on the list",
+    "reservedOptionName": "This option name is reserved",
+    "moveAttribute": "Move attribute",
+    "allowOther": "Allow custom \"Other\" response"
   },
   "EventPermissions": {
     "forms": "Forms",
@@ -637,7 +640,9 @@
     "fieldNumber": "Field {name} must be a number",
     "fieldDate": "Field {name} must be a date",
     "fieldRequiredChecked": "Field {name} must be selected",
-    "fieldPhone": "Field {name} must be a valid phone number"
+    "fieldPhone": "Field {name} must be a valid phone number",
+    "otherOptionValueRequired": "Enter a value for the \"Other\" option in {name}",
+    "otherOptionValueExists": "This value already exists as an option in {name}"
   },
   "Homepage": {
     "HighlightedEvents": {
@@ -941,7 +946,11 @@
     "removeAdditionalOptions": "Remove additional options",
     "serverError": "The server is not working properly. Please try again later",
     "unexpectedError": "An unexpected error occurred. Please try again",
-    "invalidUuid": "Invalid resource UUID"
+    "invalidUuid": "Invalid resource UUID",
+    "other": "Other",
+    "enterOwnValue": "Enter your own value",
+    "customOptionExists": "This option already exists",
+    "reservedOptionName": "This option name is reserved"
   },
   "Themes": {
     "light": "Light",

@@ -12,7 +12,10 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import type { SubmitFormError } from "@/app/[eventSlug]/actions";
-import { AttributeInput } from "@/components/attribute-input";
+import {
+  AttributeInput,
+  OTHER_VALUE_LABEL,
+} from "@/components/attribute-input";
 import { AttributeInputDrawing } from "@/components/attribute-input-drawing";
 import { AttributeInputFile } from "@/components/attribute-input-file";
 import { Button } from "@/components/ui/button";
@@ -55,6 +58,12 @@ function getFieldErrorMessage(
 
   const message = "message" in fieldError ? fieldError.message : undefined;
   return typeof message === "string" ? message : undefined;
+}
+
+function removeOtherPrefix(item: string) {
+  return item.startsWith(OTHER_VALUE_LABEL)
+    ? item.slice(OTHER_VALUE_LABEL.length)
+    : item;
 }
 
 interface ParticipantFormProps {
@@ -113,20 +122,49 @@ export function ParticipantForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       ...(includeEmail && { email: userData?.email ?? "" }),
-      ...userData?.attributes.reduce<Record<string, string | number>>(
-        (accumulator, userAttribute) => {
-          // Stored files come back as URLs, which the backend rejects as new values.
-          // File inputs stay empty, and new uploads are sent separately as tokens
+      ...userData?.attributes.reduce<
+        Record<string, PublicParticipant["attributes"][number]["value"]>
+      >((accumulator, userAttribute) => {
+        // Stored files come back as URLs, which the backend rejects as new values.
+        // File inputs stay empty, and new uploads are sent separately as tokens
+        if (
+          userAttribute.attribute.type !== "file" &&
+          userAttribute.attribute.type !== "drawing"
+        ) {
+          const { attribute } = userAttribute;
+
+          const addOtherPrefix = (value: string) => {
+            const hasMatchingOption =
+              attribute.config.options?.some(
+                (option) => option.trim() === value.trim(),
+              ) ?? false;
+
+            return hasMatchingOption ? value : `${OTHER_VALUE_LABEL}${value}`;
+          };
+
           if (
-            userAttribute.attribute.type !== "file" &&
-            userAttribute.attribute.type !== "drawing"
+            attribute.config.allowOther === true &&
+            attribute.type === "select" &&
+            typeof userAttribute.value === "string"
           ) {
+            accumulator[userAttribute.attributeUuid] = addOtherPrefix(
+              userAttribute.value,
+            );
+          } else if (
+            attribute.config.allowOther === true &&
+            attribute.type === "multiSelect" &&
+            Array.isArray(userAttribute.value)
+          ) {
+            accumulator[userAttribute.attributeUuid] = userAttribute.value.map(
+              (value) => addOtherPrefix(value),
+            );
+          } else {
             accumulator[userAttribute.attributeUuid] = userAttribute.value;
           }
-          return accumulator;
-        },
-        {},
-      ),
+        }
+
+        return accumulator;
+      }, {}),
     },
   });
 
@@ -170,9 +208,38 @@ export function ParticipantForm({
         )
       : values;
 
+    const apiValues = Object.fromEntries(
+      Object.entries(submittedValues).map(([attributeUuid, value]) => {
+        const attribute = formDefinitions.find(
+          (definition) => definition.attribute.uuid === attributeUuid,
+        )?.attribute;
+
+        if (attribute?.config.allowOther !== true) {
+          return [attributeUuid, value];
+        }
+
+        if (attribute.type === "select" && typeof value === "string") {
+          return [attributeUuid, removeOtherPrefix(value)];
+        }
+
+        if (attribute.type === "multiSelect" && Array.isArray(value)) {
+          return [
+            attributeUuid,
+            value.map((item) =>
+              typeof item === "string"
+                ? removeOtherPrefix(item)
+                : (item as unknown),
+            ),
+          ];
+        }
+
+        return [attributeUuid, value];
+      }),
+    );
+
     try {
       const result = await onSubmit(
-        { ...submittedValues, "cf-turnstile-response": token },
+        { ...apiValues, "cf-turnstile-response": token },
         files,
       );
       if (result.success) {

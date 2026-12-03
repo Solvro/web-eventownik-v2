@@ -5,6 +5,7 @@ import type { CellContext } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import { Input } from "@/components/ui/input";
 import type { Attribute } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
@@ -86,9 +87,24 @@ function EditableCellInput({
   const stringValue = rawValue == null ? "" : String(rawValue);
   const key = attribute == null ? info.column.id : attribute.uuid;
 
-  const [localValue, setLocalValue] = useState(stringValue);
+  const [localValue, setLocalValue] = useState<string | undefined>(() => {
+    if (
+      attribute?.type !== "select" ||
+      attribute.config.allowOther !== true ||
+      stringValue === ""
+    ) {
+      return stringValue;
+    }
 
-  function updateRow(newValue: string) {
+    const matchesOption =
+      attribute.config.options?.some(
+        (option) => option.trim() === stringValue.trim(),
+      ) ?? false;
+
+    return matchesOption ? stringValue : `${OTHER_VALUE_LABEL}${stringValue}`;
+  });
+
+  function updateRow(newValue: string | undefined) {
     info.table.options.meta?.updateData(info.row.index, {
       ...info.row.original,
       [key]: newValue,
@@ -109,7 +125,7 @@ function EditableCellInput({
   const isImmediate =
     attribute == null ? false : IMMEDIATE_TYPES.has(attribute.type);
 
-  function handleChange(newValue: string) {
+  function handleChange(newValue: string | undefined) {
     setLocalValue(newValue);
     if (isImmediate) {
       updateRow(newValue);

@@ -456,7 +456,6 @@
     "newOption": "Nowa opcja",
     "addOption": "Dodaj opcję",
     "visibleAttributesForParticipants": "Wyświetlane atrybuty dla uczestników",
-    "selectAttributesToDisplay": "Wybierz atrybuty do wyświetlenia",
     "anonymousRegistrationsInfo": "Jeśli nie wybrano żadnych atrybutów, zapisy będą anonimowe - uczestnicy będą widzieć tylko ilość zajętych miejsc.",
     "allowMultipleSelection": "Zezwól na wielokrotny wybór",
     "maxSelectedBlocks": "Maksymalna liczba wybranych bloków",
@@ -556,7 +555,12 @@
     "closingDateTime": "Data i godzina zamknięcia",
     "openTimeRequired": "Godzina otwarcia nie może być pusta",
     "closeTimeRequired": "Godzina zamknięcia nie może być pusta",
-    "closeDateMustBeAfterOpenDate": "Data zamknięcia musi być po dacie otwarcia"
+    "closeDateMustBeAfterOpenDate": "Data zamknięcia musi być po dacie otwarcia",
+    "duplicate": "Duplikat",
+    "optionAlreadyExists": "Taka opcja znajduje się już na liście",
+    "reservedOptionName": "Ta nazwa opcji jest zarezerwowana",
+    "moveAttribute": "Przenieś atrybut",
+    "allowOther": "Zezwól na własną odpowiedź \"Inne\""
   },
   "EventPermissions": {
     "forms": "Formularze",
@@ -636,7 +640,9 @@
     "fieldNumber": "Pole {name} musi być liczbą",
     "fieldDate": "Pole {name} musi być datą",
     "fieldRequiredChecked": "Pole {name} musi być zaznaczone",
-    "fieldPhone": "Pole {name} musi być numerem telefonu"
+    "fieldPhone": "Pole {name} musi być numerem telefonu",
+    "otherOptionValueRequired": "Uzupełnij wartość opcji \"Inne\" w polu {name}",
+    "otherOptionValueExists": "Ta wartość już istnieje jako opcja w polu {name}"
   },
   "Homepage": {
     "HighlightedEvents": {
@@ -940,7 +946,11 @@
     "removeAdditionalOptions": "Usuń dodatkowe opcje",
     "serverError": "Serwer nie działa poprawnie. Spróbuj ponownie później",
     "unexpectedError": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie",
-    "invalidUuid": "Nieprawidłowe UUID zasobu"
+    "invalidUuid": "Nieprawidłowe UUID zasobu",
+    "other": "Inne",
+    "enterOwnValue": "Podaj własną wartość",
+    "customOptionExists": "Ta opcja już istnieje",
+    "reservedOptionName": "Ta nazwa opcji jest zarezerwowana"
   },
   "Themes": {
     "light": "Jasny",

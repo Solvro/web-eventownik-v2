@@ -1,5 +1,6 @@
 import { useSortable } from "@dnd-kit/react/sortable";
 import { GripVertical, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import type { Attribute } from "@/types/attributes";
@@ -25,23 +26,27 @@ export function SortableAttributeItem({
     index,
   });
 
+  const t = useTranslations("EventDetails");
+
   return (
     <div ref={ref}>
-      <div className="flex gap-2 rounded-lg">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div
-            className="my-2 inline-flex h-9 w-9 cursor-move items-center justify-center rounded-md border border-dashed pointer-coarse:hidden"
+      <div className="bg-accent flex flex-col gap-2 rounded-md border p-4">
+        <div className="flex w-full items-center border-b pb-2">
+          <Button
+            size="icon"
+            aria-label={t("moveAttribute")}
+            className="text-muted-foreground hover:bg-accent cursor-move rounded-xl border border-dashed bg-transparent pointer-coarse:hidden"
             ref={handleRef}
           >
-            <GripVertical className="text-muted-foreground h-4 w-4" />
-          </div>
+            <GripVertical />
+          </Button>
           <Button
-            variant="eventGhost"
             size="icon"
             onClick={onRemove}
-            className="text-destructive hover:text-foreground my-2 hover:bg-red-500/10"
+            variant="destructive"
+            className="bg-background hover:bg-destructive/10 ml-auto border border-red-500 text-red-500"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 />
           </Button>
         </div>
 

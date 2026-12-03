@@ -3,6 +3,7 @@
 import type { SortDirection } from "@tanstack/react-table";
 import { format } from "date-fns";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import type { Attribute } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
 import type { ParticipantAttributeValueType } from "@/types/participant";
@@ -70,18 +71,23 @@ export function formatAttributeValue(
 /**
  * Converts a value from the table's string representation to the one the backend expects.
  * The table joins multiple values with commas, while the backend expects an array.
- * Select inputs use " " for no value, so blank values are cleared with null.
  */
 export function toBackendAttributeValue(
   type: Attribute["type"],
-  value: string,
+  value: string | undefined,
 ): string | string[] | null {
-  if (value.trim() === "") {
+  if (value == null || value.trim() === "") {
     return null;
   }
+
   if (type === "multiSelect" || type === "block") {
     return value.split(",").filter(Boolean);
   }
+
+  if (type === "select" && value.startsWith(OTHER_VALUE_LABEL)) {
+    return value.slice(OTHER_VALUE_LABEL.length);
+  }
+
   return value;
 }
 

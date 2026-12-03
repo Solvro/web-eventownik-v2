@@ -2,6 +2,7 @@ import type { Column } from "@tanstack/react-table";
 import { Filter } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,12 +19,14 @@ import type {
 
 export function FilterButton({
   attributeType,
+  allowOther,
   options_,
   column,
   blocks,
   attributeUuid,
 }: {
   attributeType: AttributeType;
+  allowOther?: boolean;
   options_?: (string | { label: string; value: string })[];
   column: Column<FlattenedParticipant, ParticipantAttributeValueType>;
   blocks: (Block | null)[] | null;
@@ -63,6 +66,13 @@ export function FilterButton({
           label: block.name,
           value: block.uuid,
         })) ?? [];
+    }
+
+    if (
+      (attributeType === "select" || attributeType === "multiSelect") &&
+      allowOther === true
+    ) {
+      options.push({ label: t("other"), value: OTHER_VALUE_LABEL });
     }
 
     const filterValues =

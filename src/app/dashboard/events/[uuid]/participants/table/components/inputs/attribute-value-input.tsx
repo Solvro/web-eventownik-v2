@@ -1,8 +1,15 @@
 "use client";
 
 import { format } from "date-fns";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
+import {
+  CLEAR_VALUE_LABEL,
+  OTHER_VALUE_LABEL,
+} from "@/components/attribute-input";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { MultiSelect } from "@/components/ui/multi-select";
@@ -14,14 +21,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 import type { Attribute, AttributeOption } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
 
 interface AttributeValueInputProps {
   attribute: Attribute;
   blocks: (Block | null)[];
-  value: string;
-  onChange: (value: string) => void;
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
   idPrefix?: string;
 }
 
@@ -33,6 +41,8 @@ export function AttributeValueInput({
 }: AttributeValueInputProps) {
   type MultiOption = AttributeOption | Block;
   const t = useTranslations("Table");
+  const { toast } = useToast();
+  const [newMultiSelectValue, setNewMultiSelectValue] = useState("");
 
   function resolveMultiOption(option: MultiOption): {
     value: string;
@@ -50,22 +60,94 @@ export function AttributeValueInput({
   }
 
   function renderMultiOptions(options: MultiOption[] | undefined | null) {
-    const normalizedValue = value.replaceAll(/^{|}$/g, "").replaceAll('"', "");
+    const normalizedValue =
+      typeof value === "string"
+        ? value.replaceAll(/^{|}$/g, "").replaceAll('"', "")
+        : "";
     const selected = normalizedValue === "" ? [] : normalizedValue.split(",");
     const resolvedOptions = (options ?? []).map((option) => {
       const resolved = resolveMultiOption(option);
       return { label: resolved.label, value: resolved.value };
     });
+    const knownValues = new Set(resolvedOptions.map((option) => option.value));
+    const userOptions = selected
+      .filter((selectedValue) => !knownValues.has(selectedValue))
+      .map((selectedValue) => ({
+        label: `${t("other")}: ${selectedValue}`,
+        value: selectedValue,
+      }));
+    const hasCustomValue = selected.some(
+      (selectedValue) => !knownValues.has(selectedValue),
+    );
+
+    function addCustomValue() {
+      const newValue = newMultiSelectValue.trim();
+      if (newValue !== "") {
+        if (
+          newValue === CLEAR_VALUE_LABEL ||
+          newValue.startsWith(OTHER_VALUE_LABEL)
+        ) {
+          toast({
+            title: t("reservedOptionName"),
+            variant: "destructive",
+          });
+          return;
+        }
+
+        const alreadyExists =
+          knownValues.has(newValue) ||
+          selected.some((selectedValue) => selectedValue.trim() === newValue);
+
+        if (alreadyExists) {
+          toast({
+            title: t("customOptionExists"),
+            variant: "destructive",
+          });
+        } else {
+          onChange([...selected, newValue].join(","));
+          setNewMultiSelectValue("");
+        }
+      }
+    }
 
     return (
-      <MultiSelect
-        maxCount={2}
-        options={resolvedOptions}
-        defaultValue={selected}
-        onValueChange={(next) => {
-          onChange(next.join(","));
-        }}
-      />
+      <div className="flex flex-col gap-2">
+        <MultiSelect
+          maxCount={2}
+          options={[...resolvedOptions, ...userOptions]}
+          defaultValue={selected}
+          onValueChange={(next) => {
+            onChange(next.join(","));
+          }}
+        />
+        {attribute.config.allowOther === true && !hasCustomValue && (
+          <div className="flex gap-2">
+            <Input
+              aria-label={t("enterOwnValue")}
+              placeholder={t("enterOwnValue")}
+              value={newMultiSelectValue}
+              onChange={(event_) => {
+                setNewMultiSelectValue(event_.target.value);
+              }}
+              onKeyDown={(event_) => {
+                if (event_.key === "Enter") {
+                  event_.preventDefault();
+                  addCustomValue();
+                }
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              aria-label={t("enterOwnValue")}
+              disabled={newMultiSelectValue.trim() === ""}
+              onClick={addCustomValue}
+            >
+              <Plus aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -124,7 +206,7 @@ export function AttributeValueInput({
 
     case "date": {
       const dateValue =
-        value === "" ? "" : format(new Date(value), "yyyy-MM-dd");
+        value == null ? "" : format(new Date(value), "yyyy-MM-dd");
       return (
         <Input
           type="date"
@@ -138,7 +220,7 @@ export function AttributeValueInput({
 
     case "datetime": {
       const datetimeValue =
-        value === "" ? "" : format(new Date(value), "yyyy-MM-dd'T'HH:mm");
+        value == null ? "" : format(new Date(value), "yyyy-MM-dd'T'HH:mm");
       return (
         <Input
           type="datetime-local"
@@ -199,24 +281,46 @@ export function AttributeValueInput({
 
     case "select": {
       return (
-        <Select
-          value={value}
-          onValueChange={(value_) => {
-            onChange(value_);
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value=" ">{t("none")}</SelectItem>
-            {attribute.config.options?.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-col gap-2">
+          <Select
+            value={
+              typeof value === "string" && value.startsWith(OTHER_VALUE_LABEL)
+                ? OTHER_VALUE_LABEL
+                : value
+            }
+            onValueChange={(value_) => {
+              onChange(value_ === CLEAR_VALUE_LABEL ? undefined : value_);
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={CLEAR_VALUE_LABEL}>{t("none")}</SelectItem>
+              {attribute.config.allowOther === true && (
+                <SelectItem value={OTHER_VALUE_LABEL}>{t("other")}</SelectItem>
+              )}
+
+              {attribute.config.options?.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {attribute.config.allowOther === true &&
+          typeof value === "string" &&
+          value.startsWith(OTHER_VALUE_LABEL) ? (
+            <Input
+              type="text"
+              placeholder={t("enterOwnValue")}
+              value={value.slice(OTHER_VALUE_LABEL.length)}
+              onChange={(event_) => {
+                onChange(`${OTHER_VALUE_LABEL}${event_.target.value}`);
+              }}
+            />
+          ) : null}
+        </div>
       );
     }
 
