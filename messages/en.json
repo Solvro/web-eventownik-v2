@@ -576,7 +576,10 @@
     "serverError": "The server is not working properly. Please try again later",
     "fileNotFound": "File not found",
     "eventNotFound": "Event not found or endpoint does not exist",
-    "invalidUuid": "Invalid resource UUID"
+    "invalidUuid": "Invalid resource UUID",
+    "exportParticipants": "Export participants",
+    "exportWithConsent": "Export with GDPR consent data",
+    "exportWithConsentDescription": "Adds the consent date, IP address and browser of each participant"
   },
   "Form": {
     "email": "Email",
@@ -940,7 +943,9 @@
     "removeAdditionalOptions": "Remove additional options",
     "serverError": "The server is not working properly. Please try again later",
     "unexpectedError": "An unexpected error occurred. Please try again",
-    "invalidUuid": "Invalid resource UUID"
+    "invalidUuid": "Invalid resource UUID",
+    "columnGdprConsentTitle": "GDPR consent",
+    "noGdprConsent": "None"
   },
   "Themes": {
     "light": "Light",

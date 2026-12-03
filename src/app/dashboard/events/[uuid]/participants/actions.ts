@@ -488,7 +488,7 @@ export async function getEmails(eventUuid: string) {
   return mails;
 }
 
-export async function exportData(eventUuid: string) {
+export async function exportData(eventUuid: string, includeConsent = false) {
   const session = await verifySession();
   if (session === null) {
     redirect("/auth/login");
@@ -502,8 +502,13 @@ export async function exportData(eventUuid: string) {
     };
   }
 
+  const query = new URLSearchParams({ format: "xlsx" });
+  if (includeConsent) {
+    query.set("includeConsent", "true");
+  }
+
   const response = await fetch(
-    `${API_URL}/events/${encodeURIComponent(eventUuid)}/import-export/participants?format=xlsx`,
+    `${API_URL}/events/${encodeURIComponent(eventUuid)}/import-export/participants?${query.toString()}`,
     {
       method: "GET",
       headers: {

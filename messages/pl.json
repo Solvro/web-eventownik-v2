@@ -575,7 +575,10 @@
     "serverError": "Serwer nie działa poprawnie. Spróbuj ponownie później",
     "fileNotFound": "Nie znaleziono pliku",
     "eventNotFound": "Nie znaleziono wydarzenia lub endpoint nie istnieje",
-    "invalidUuid": "Nieprawidłowe UUID zasobu"
+    "invalidUuid": "Nieprawidłowe UUID zasobu",
+    "exportParticipants": "Eksportuj uczestników",
+    "exportWithConsent": "Eksportuj z danymi zgód RODO",
+    "exportWithConsentDescription": "Dodaje datę zgody, adres IP i przeglądarkę uczestnika"
   },
   "Form": {
     "email": "E-mail",
@@ -939,7 +942,9 @@
     "removeAdditionalOptions": "Usuń dodatkowe opcje",
     "serverError": "Serwer nie działa poprawnie. Spróbuj ponownie później",
     "unexpectedError": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie",
-    "invalidUuid": "Nieprawidłowe UUID zasobu"
+    "invalidUuid": "Nieprawidłowe UUID zasobu",
+    "columnGdprConsentTitle": "Zgoda RODO",
+    "noGdprConsent": "Brak"
   },
   "Themes": {
     "light": "Jasny",

@@ -18,6 +18,8 @@ export function flattenParticipant(
     uuid: participant.uuid,
     email: participant.email,
     createdAt: participant.createdAt,
+    gdprConsent: participant.gdprConsent,
+    gdprConsentAt: participant.gdprConsentAt,
     mode: "view",
     wasExpanded,
   };
