@@ -4,7 +4,7 @@ import type { useTranslations as UseTranslations } from "next-intl";
 
 import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { getAttributeLabel } from "@/lib/utils";
+import { legacyTranslate } from "@/lib/utils";
 import type { Attribute } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
 import type {
@@ -181,7 +181,7 @@ export function createColumns(
             <div className="min-w-0 flex-1">
               <SortHeader
                 info={info}
-                name={getAttributeLabel(attribute.name, locale)}
+                name={legacyTranslate(attribute.name, locale)}
                 truncate
               />
             </div>
