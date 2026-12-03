@@ -8,6 +8,10 @@ import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import type { z } from "zod";
 
+import {
+  CLEAR_VALUE_LABEL,
+  OTHER_VALUE_LABEL,
+} from "@/components/attribute-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormMessage } from "@/components/ui/form";
@@ -20,14 +24,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import { translateOrFallback } from "@/i18n/utils";
 import type { Attribute, AttributeType } from "@/types/attributes";
 
 import { AttributeTypeOptions } from "./attribute-type-options";
-import type {
-  EventAttributesFormErrors,
-  EventAttributesFormSchema,
-} from "./schema";
+import type { EventAttributesFormSchema } from "./schema";
 import { SortableOption } from "./sortable-option";
 
 // Required for usage of useFieldArray hook
@@ -65,6 +67,7 @@ export function AttributeItem({
   const { register, formState, setValue, getValues, watch } =
     useFormContext<z.infer<typeof EventAttributesFormSchema>>();
   const [optionsInput, setOptionsInput] = useState("");
+  const { toast } = useToast();
 
   const allAttributes = watch("attributes");
 
@@ -96,8 +99,25 @@ export function AttributeItem({
     const trimmedValue = optionsInput.trim();
     const oldOptions = getValues(`attributes.${index}.config.options`);
     if (trimmedValue) {
+      if (
+        trimmedValue === CLEAR_VALUE_LABEL ||
+        trimmedValue.startsWith(OTHER_VALUE_LABEL)
+      ) {
+        toast({
+          title: t("reservedOptionName"),
+          variant: "destructive",
+        });
+        return;
+      }
+
       const exists = oldOptions?.includes(trimmedValue) ?? false;
-      if (!exists) {
+      if (exists) {
+        toast({
+          title: t("duplicate"),
+          description: t("optionAlreadyExists"),
+          variant: "destructive",
+        });
+      } else {
         const newOptions = [...(oldOptions ?? []), trimmedValue];
         setValue(`attributes.${index}.config.options`, newOptions);
         setOptionsInput("");
@@ -118,7 +138,7 @@ export function AttributeItem({
 
   return (
     <div className="flex flex-1 flex-col gap-2">
-      <div className="flex flex-col gap-2 lg:flex-row">
+      <div className="flex w-full flex-col gap-2 lg:flex-row">
         <div className="flex flex-1 flex-col gap-2">
           <Input
             defaultValue={attribute.name}
@@ -133,8 +153,7 @@ export function AttributeItem({
           <FormMessage className="text-sm text-red-500">
             {translateOrFallback(
               t,
-              formState.errors.attributes?.[index]?.name
-                ?.message as EventAttributesFormErrors,
+              formState.errors.attributes?.[index]?.name?.message,
             )}
           </FormMessage>
         </div>
@@ -146,34 +165,49 @@ export function AttributeItem({
             onUpdateItem?.(index, getValues(`attributes.${index}`));
           }}
         >
-          <SelectTrigger className="w-45">
+          <SelectTrigger className="w-full lg:w-55">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent className="max-h-62">
             <AttributeTypeOptions />
           </SelectContent>
         </Select>
+      </div>
 
-        <div className="flex flex-col justify-center gap-2">
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id={`showInTable-${index.toString()}`}
-              onCheckedChange={(checked) => {
-                setValue(`attributes.${index}.showInList`, checked === true);
-                onUpdateItem?.(index, getValues(`attributes.${index}`));
-              }}
-              defaultChecked={attribute.showInList}
-            />
-            <Label htmlFor={`showInTable-${index.toString()}`}>
-              {t("showInTable")}
-            </Label>
-          </div>
-        </div>
+      <div className="mt-2 ml-2 flex items-center gap-2">
+        <Checkbox
+          id={`showInTable-${index.toString()}`}
+          onCheckedChange={(checked) => {
+            setValue(`attributes.${index}.showInList`, checked === true);
+            onUpdateItem?.(index, getValues(`attributes.${index}`));
+          }}
+          defaultChecked={attribute.showInList}
+        />
+        <Label htmlFor={`showInTable-${index.toString()}`}>
+          {t("showInTable")}
+        </Label>
       </div>
 
       {(watch(`attributes.${index}.type`) === "select" ||
         watch(`attributes.${index}.type`) === "multiSelect") && (
-        <div className="space-y-2">
+        <div className="mt-2 flex flex-col gap-2 rounded-md border p-4">
+          <div className="mb-2 ml-2 flex items-center space-x-2">
+            <Checkbox
+              id={`allowOther-${index.toString()}`}
+              onCheckedChange={(checked) => {
+                setValue(
+                  `attributes.${index}.config.allowOther`,
+                  checked === true ? true : undefined,
+                );
+                onUpdateItem?.(index, getValues(`attributes.${index}`));
+              }}
+              defaultChecked={attribute.config.allowOther}
+            />
+            <Label htmlFor={`allowOther-${index.toString()}`}>
+              {t("allowOther")}
+            </Label>
+          </div>
+
           <div className="flex gap-2">
             <Input
               value={optionsInput}
@@ -185,9 +219,14 @@ export function AttributeItem({
                 event_.key === "Enter" && addOption();
               }}
             />
-            <Button variant="outline" onClick={addOption}>
+            <Button
+              variant="outline"
+              className="disabled:bg-accent disabled:text-muted-foreground disabled:opacity-100"
+              onClick={addOption}
+              disabled={optionsInput.trim() === "" || formState.isSubmitting}
+            >
               <PlusIcon className="h-4 w-4" />
-              {t("addOption")}
+              <span className="hidden lg:inline">{t("addOption")}</span>
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -214,64 +253,67 @@ export function AttributeItem({
       )}
 
       {watch(`attributes.${index}.type`) === "block" && (
-        <div className="space-y-2">
-          <Label htmlFor={`block-attributes-${index.toString()}`}>
-            {t("visibleAttributesForParticipants")}
-          </Label>
-          <MultiSelect
-            id={`block-attributes-${index.toString()}`}
-            options={[
-              { label: "Email", value: "email" },
-              ...(Array.isArray(allAttributes) ? allAttributes : [])
-                .map((a, index_) => ({ ...a, _index: index_ }))
-                .filter((a) => a._index !== index)
-                .map((a) => ({ label: a.name, value: a.uuid })),
-            ]}
-            onValueChange={(values) => {
-              setValue(`attributes.${index}.config.participantFields`, values);
-              onUpdateItem?.(index, getValues(`attributes.${index}`));
-            }}
-            defaultValue={(
-              getValues(`attributes.${index}.config.participantFields`) ?? []
-            ).map((field) => getOptionValue(field))}
-            placeholder={t("selectAttributesToDisplay")}
-          />
-          <p className="text-muted-foreground text-sm">
-            {t("anonymousRegistrationsInfo")}
-          </p>
-        </div>
-      )}
+        <div className="mt-2 flex flex-col gap-2 rounded-md border p-4">
+          <div className="space-y-2">
+            <Label htmlFor={`block-attributes-${index.toString()}`}>
+              {t("visibleAttributesForParticipants")}
+            </Label>
+            <MultiSelect
+              id={`block-attributes-${index.toString()}`}
+              options={[
+                { label: "Email", value: "email" },
+                ...(Array.isArray(allAttributes) ? allAttributes : [])
+                  .map((a, index_) => ({ ...a, _index: index_ }))
+                  .filter((a) => a._index !== index)
+                  .map((a) => ({ label: a.name, value: a.uuid })),
+              ]}
+              onValueChange={(values) => {
+                setValue(
+                  `attributes.${index}.config.participantFields`,
+                  values,
+                );
+                onUpdateItem?.(index, getValues(`attributes.${index}`));
+              }}
+              defaultValue={(
+                getValues(`attributes.${index}.config.participantFields`) ?? []
+              ).map((field) => getOptionValue(field))}
+              placeholder={t("selectAttributes")}
+            />
+            <p className="text-muted-foreground text-sm">
+              {t("anonymousRegistrationsInfo")}
+            </p>
+          </div>
 
-      {watch(`attributes.${index}.type`) === "block" && (
-        <div className="space-y-2">
-          <Label htmlFor={`maxSelections-${index.toString()}`}>
-            {t("maxSelectedBlocks")}
-          </Label>
-          <Input
-            id={`maxSelections-${index.toString()}`}
-            defaultValue={attribute.config.maxSelections ?? 1}
-            onChange={(event_) => {
-              setValue(
-                `attributes.${index}.config.maxSelections`,
-                Math.max(Number.parseInt(event_.target.value, 10) || 1, 1),
-              );
-            }}
-            placeholder={t("example3")}
-            onBlur={() => {
-              onUpdateItem?.(index, getValues(`attributes.${index}`));
-            }}
-            type="number"
-            min={1}
-            className="[appearance:textfield]"
-          />
-          <FormMessage className="text-sm text-red-500">
-            {translateOrFallback(
-              t,
+          <div className="space-y-2">
+            <Label htmlFor={`maxSelections-${index.toString()}`}>
+              {t("maxSelectedBlocks")}
+            </Label>
+            <Input
+              id={`maxSelections-${index.toString()}`}
+              defaultValue={attribute.config.maxSelections ?? 1}
+              onChange={(event_) => {
+                setValue(
+                  `attributes.${index}.config.maxSelections`,
+                  Math.max(Number.parseInt(event_.target.value, 10) || 1, 1),
+                );
+              }}
+              placeholder={t("example3")}
+              onBlur={() => {
+                onUpdateItem?.(index, getValues(`attributes.${index}`));
+              }}
+              type="number"
+              min={1}
+              className="[appearance:textfield]"
+            />
+            <FormMessage className="text-sm text-red-500">
+              {translateOrFallback(
+                t,
 
-              formState.errors.attributes?.[index]?.config?.maxSelections
-                ?.message as EventAttributesFormErrors,
-            )}
-          </FormMessage>
+                formState.errors.attributes?.[index]?.config?.maxSelections
+                  ?.message,
+              )}
+            </FormMessage>
+          </div>
         </div>
       )}
     </div>

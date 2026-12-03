@@ -5,6 +5,7 @@ import { Loader, Pencil, Save, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import { Button } from "@/components/ui/button";
 import { UnsavedChangesAlert } from "@/components/unsaved-changes-alert";
 import { useToast } from "@/hooks/use-toast";
@@ -121,9 +122,26 @@ export function EditParticipantButton({
       toast({
         title: t("editParticipantSuccess"),
       });
-      table.options.meta?.updateData(row.index, {
+      const savedParticipant: FlattenedParticipant = {
         ...participant,
         mode: "view",
+      };
+      for (const column of table.getAllColumns()) {
+        const attribute = column.columnDef.meta?.attribute;
+        if (attribute?.type !== "select") {
+          continue;
+        }
+
+        const value = participant[attribute.uuid];
+        if (typeof value === "string" && value.startsWith(OTHER_VALUE_LABEL)) {
+          savedParticipant[attribute.uuid] = value.slice(
+            OTHER_VALUE_LABEL.length,
+          );
+        }
+      }
+
+      table.options.meta?.updateData(row.index, {
+        ...savedParticipant,
       });
       table.options.meta?.clearRowSnapshot(row.index);
     } else {

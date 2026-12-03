@@ -104,7 +104,7 @@ export function AttributesForm({
         onDragEnd={handleAttributeDragEnd}
         modifiers={[RestrictToVerticalAxis]}
       >
-        <div className="space-y-2">
+        <div className="space-y-4">
           {fields.map((attribute, index) => (
             <SortableAttributeItem
               key={attribute.uuid}
@@ -124,7 +124,7 @@ export function AttributesForm({
         </div>
       </DragDropProvider>
 
-      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+      <div className="bg-accent mt-2 flex flex-col gap-2 rounded-md border p-4 md:flex-row">
         <Input
           value={newAttributeName}
           onChange={(event_) => {

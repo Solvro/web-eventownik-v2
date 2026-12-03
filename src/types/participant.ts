@@ -37,7 +37,7 @@ export interface PublicParticipant {
     uuid: string;
     participantUuid: string;
     attributeUuid: string;
-    value: string | number;
+    value: string | number | boolean | string[] | null;
     createdAt: string;
     updatedAt: string;
     attribute: PublicFormAttribute;

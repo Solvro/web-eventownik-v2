@@ -2,10 +2,6 @@ import { z } from "zod";
 
 import type { Attribute } from "@/types/attributes";
 
-export type EventAttributesFormErrors =
-  | "attributeNameRequired"
-  | "attributeNameExists";
-
 export const EventAttributesFormSchema = z.object({
   attributes: z
     .array(z.custom<Attribute>())

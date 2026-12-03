@@ -21,6 +21,9 @@ import type { PublicParticipant } from "@/types/participant";
 
 import { AttributeBlocksWrapper } from "./attribute-blocks-wrapper";
 
+export const OTHER_VALUE_LABEL = "__OTHER__";
+export const CLEAR_VALUE_LABEL = "__NONE__";
+
 export function AttributeInput({
   attribute,
   userData,
@@ -38,7 +41,7 @@ export function AttributeInput({
 }) {
   const locale = useLocale();
   const t = useTranslations("Form");
-  //TODO add lacking implementation for block type
+
   switch (attribute.type) {
     case "text": {
       return <Input type="text" id={attribute.uuid} {...field} />;
@@ -56,37 +59,66 @@ export function AttributeInput({
       );
     }
     case "select": {
-      const clearValue = "__NONE__";
-
       return (
-        <Select
-          onValueChange={(val) => {
-            field.onChange(val === clearValue ? undefined : val);
-          }}
-          defaultValue={field.value as string}
-          {...field}
-        >
-          <SelectTrigger id={attribute.uuid}>
-            <SelectValue
-              placeholder={t("selectAttribute", {
-                name: getAttributeLabel(attribute.name, locale).toLowerCase(),
-              })}
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {attribute.config.options?.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-            {!isRequired && (
-              <SelectItem value={clearValue}>{t("none")}</SelectItem>
+        <div className="flex flex-col gap-2">
+          <Select
+            onValueChange={(val) => {
+              field.onChange(val === CLEAR_VALUE_LABEL ? undefined : val);
+            }}
+            {...field}
+            value={
+              typeof field.value === "string" &&
+              field.value.startsWith(OTHER_VALUE_LABEL)
+                ? OTHER_VALUE_LABEL
+                : ((field.value as string | undefined) ?? "")
+            }
+          >
+            <SelectTrigger id={attribute.uuid}>
+              <SelectValue
+                placeholder={t("selectAttribute", {
+                  name: getAttributeLabel(attribute.name, locale).toLowerCase(),
+                })}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {attribute.config.options?.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+
+              {attribute.config.allowOther === true && (
+                <SelectItem value={OTHER_VALUE_LABEL}>{t("other")}</SelectItem>
+              )}
+
+              {!isRequired && (
+                <SelectItem value={CLEAR_VALUE_LABEL}>{t("none")}</SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+
+          {attribute.config.allowOther === true &&
+            typeof field.value === "string" &&
+            field.value.startsWith(OTHER_VALUE_LABEL) && (
+              <Input
+                type="text"
+                placeholder={t("enterOwnValue")}
+                value={field.value.slice(OTHER_VALUE_LABEL.length)}
+                onChange={(event) => {
+                  field.onChange(`${OTHER_VALUE_LABEL}${event.target.value}`);
+                }}
+              />
             )}
-          </SelectContent>
-        </Select>
+        </div>
       );
     }
     case "multiSelect": {
+      const isOtherSelected = () => {
+        return ((field.value ?? []) as string[]).some((item) =>
+          item.startsWith(OTHER_VALUE_LABEL),
+        );
+      };
+
       return (
         <div className="border-input flex w-full flex-col rounded-xl border bg-transparent px-4 py-3 text-lg shadow-xs transition-colors">
           {attribute.config.options?.map((option) => (
@@ -113,6 +145,56 @@ export function AttributeInput({
               <Label htmlFor={`${attribute.uuid}-${option}`}>{option}</Label>
             </div>
           ))}
+
+          {attribute.config.allowOther === true && (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id={`${attribute.uuid}-other`}
+                  checked={isOtherSelected()}
+                  onCheckedChange={(checked) => {
+                    if (checked === true) {
+                      field.onChange([
+                        ...((field.value ?? []) as string[]),
+                        OTHER_VALUE_LABEL,
+                      ]);
+                    } else {
+                      const newValues = (
+                        (field.value ?? []) as string[]
+                      ).filter(
+                        (value: string) => !value.startsWith(OTHER_VALUE_LABEL),
+                      );
+
+                      field.onChange(
+                        newValues.length > 0 ? newValues : undefined,
+                      );
+                    }
+                  }}
+                />
+                <Label htmlFor={`${attribute.uuid}-other`}>{t("other")}</Label>
+              </div>
+
+              {isOtherSelected() ? (
+                <Input
+                  type="text"
+                  placeholder={t("enterOwnValue")}
+                  value={
+                    ((field.value ?? []) as string[])
+                      .find((item) => item.startsWith(OTHER_VALUE_LABEL))
+                      ?.slice(OTHER_VALUE_LABEL.length) ?? ""
+                  }
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                    field.onChange([
+                      ...((field.value ?? []) as string[]).filter(
+                        (value: string) => !value.startsWith(OTHER_VALUE_LABEL),
+                      ),
+                      `${OTHER_VALUE_LABEL}${event.target.value}`,
+                    ]);
+                  }}
+                />
+              ) : null}
+            </div>
+          )}
         </div>
       );
     }

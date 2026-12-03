@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as Tabs from "@radix-ui/react-tabs";
-import { formatISO, getHours, getMinutes } from "date-fns";
+import { format, formatISO } from "date-fns";
 import { Loader, Save, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -146,9 +146,9 @@ export function EventSettingsTabs({
       name: unmodifiedEvent.name,
       description: unmodifiedEvent.description ?? "",
       startDate: new Date(unmodifiedEvent.startDate),
-      startTime: `${getHours(new Date(unmodifiedEvent.startDate)).toString().padStart(2, "0")}:${getMinutes(new Date(unmodifiedEvent.startDate)).toString().padStart(2, "0")}`,
+      startTime: format(unmodifiedEvent.startDate, "HH:mm"),
       endDate: new Date(unmodifiedEvent.endDate),
-      endTime: `${getHours(new Date(unmodifiedEvent.endDate)).toString().padStart(2, "0")}:${getMinutes(new Date(unmodifiedEvent.endDate)).toString().padStart(2, "0")}`,
+      endTime: format(unmodifiedEvent.endDate, "HH:mm"),
       location: unmodifiedEvent.location ?? "",
       organizer: unmodifiedEvent.organizerName ?? "",
       termsLink: policyLink?.url ?? "",
