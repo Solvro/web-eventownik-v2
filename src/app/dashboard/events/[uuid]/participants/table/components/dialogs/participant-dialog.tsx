@@ -300,7 +300,7 @@ export function AddParticipantDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-h-[90vh] sm:max-w-3xl"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden sm:max-h-[80vh] sm:max-w-3xl"
         onOpenAutoFocus={(event) => {
           // Default autofocus lands on the required-field tooltip trigger and opens it
           event.preventDefault();
@@ -313,13 +313,15 @@ export function AddParticipantDialog({
             {t("addParticipantDescription")}
           </DialogDescription>
         </DialogHeader>
-        <ParticipantFormContent
-          eventUuid={eventUuid}
-          blocks={blocks}
-          onSuccess={() => {
-            setOpen(false);
-          }}
-        />
+        <div className="-mx-6 min-h-0 flex-1 overflow-y-auto px-6 pb-1">
+          <ParticipantFormContent
+            eventUuid={eventUuid}
+            blocks={blocks}
+            onSuccess={() => {
+              setOpen(false);
+            }}
+          />
+        </div>
       </DialogContent>
     </Dialog>
   );
