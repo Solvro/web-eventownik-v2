@@ -89,7 +89,8 @@ export async function uploadFormFile(
 
     if (!response.ok) {
       console.error(
-        `[uploadFormFile] Failed to upload file: ${file.name}`,
+        "[uploadFormFile] Failed to upload file: %s",
+        file.name,
         response.status,
       );
       return { success: false, status: response.status };
@@ -102,7 +103,8 @@ export async function uploadFormFile(
     return { success: true, fileToken, expiresAt };
   } catch (error) {
     console.error(
-      `[uploadFormFile] Failed to upload file: ${file.name}`,
+      "[uploadFormFile] Failed to upload file: %s",
+      file.name,
       error,
     );
     return { success: false };
