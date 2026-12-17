@@ -28,6 +28,9 @@ import { translateOrFallback } from "@/i18n/utils";
 import { combineDateAndTime } from "@/lib/event-form-utils";
 import { cn } from "@/lib/utils";
 
+/** The same limit as in the backend */
+const MAX_COMPANIONS = 20;
+
 export const EventFormGeneralInfoSchema = z
   .object({
     name: z.string().nonempty({ message: "nameRequired" }),
@@ -42,11 +45,18 @@ export const EventFormGeneralInfoSchema = z
     allowCompanions: z.boolean().default(false),
     maxCompanions: z.coerce
       .number({ invalid_type_error: "maxCompanionsInvalid" })
-      .int("maxCompanionsInvalid")
-      .min(1, "maxCompanionsInvalid")
-      .max(20, "maxCompanionsInvalid")
       .default(1),
   })
+  // Checked only when the field is visible, otherwise its error would silently block the form
+  .refine(
+    ({ isFirstForm, allowCompanions, maxCompanions }) =>
+      !isFirstForm ||
+      !allowCompanions ||
+      (Number.isInteger(maxCompanions) &&
+        maxCompanions >= 1 &&
+        maxCompanions <= MAX_COMPANIONS),
+    { path: ["maxCompanions"], message: "maxCompanionsInvalid" },
+  )
   .refine(
     ({ isFirstForm, description }) =>
       isFirstForm || description.trim() !== "<p></p>",
@@ -255,7 +265,7 @@ export function GeneralInfoForm({ className }: GeneralInfoFormProps) {
                 <Input
                   type="number"
                   min={1}
-                  max={20}
+                  max={MAX_COMPANIONS}
                   className="w-32"
                   disabled={formState.isSubmitting ? true : undefined}
                   {...field}

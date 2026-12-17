@@ -545,6 +545,8 @@
     "invalidEmail": "Invalid email address",
     "endDateBeforeStartDate": "End date cannot be earlier than the start date",
     "allowedFileTypes": "Allowed file types: {extensions}",
+    "fileUploadFailed": "Failed to upload a file. Please try again.",
+    "fileUploadThrottled": "Too many files were uploaded at once. Try again in a minute, the files uploaded so far are kept.",
     "maxFileSize": "Maximum file size: {maxSize} MB",
     "unauthorized": "Unauthorized",
     "httpError": "Error {status} {statusText}",

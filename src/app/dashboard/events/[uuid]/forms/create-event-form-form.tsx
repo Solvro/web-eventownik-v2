@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { newEventFormAtom } from "@/atoms/new-event-form-atom";
+import type { NewEventForm } from "@/atoms/new-event-form-atom";
 import { AttributesReorder } from "@/components/attributes-manager";
 import {
   EventFormGeneralInfoSchema,
@@ -38,10 +39,7 @@ import { useAutoSave } from "@/hooks/use-autosave";
 import { useToast } from "@/hooks/use-toast";
 import { useUnsavedAtom } from "@/hooks/use-unsaved";
 import { translateOrFallback } from "@/i18n/utils";
-import {
-  getDefaultFormDates,
-  resolveFormDateTime,
-} from "@/lib/event-form-utils";
+import { resolveFormDateTime } from "@/lib/event-form-utils";
 import { cn } from "@/lib/utils";
 import type { Attribute } from "@/types/attributes";
 import type { FormAttribute } from "@/types/forms";
@@ -49,6 +47,22 @@ import type { FormAttribute } from "@/types/forms";
 import { createEventForm } from "./actions";
 
 type EventFormSchema = z.infer<typeof EventFormGeneralInfoSchema>;
+
+function getGeneralInfoValues(eventForm: NewEventForm): EventFormSchema {
+  return {
+    name: eventForm.name,
+    description: eventForm.description,
+    openTime: eventForm.openTime,
+    closeTime: eventForm.closeTime,
+    openDate: eventForm.openDate,
+    closeDate: eventForm.closeDate,
+    openCondition: eventForm.openCondition,
+    isFirstForm: eventForm.isFirstForm,
+    isOpen: eventForm.isOpen,
+    allowCompanions: eventForm.allowCompanions,
+    maxCompanions: eventForm.maxCompanions,
+  };
+}
 
 function CreateEventFormForm({
   eventUuid,
@@ -68,24 +82,17 @@ function CreateEventFormForm({
     newEventForm.attributes.toSorted((a, b) => a.order - b.order),
   );
 
-  const { isDirty, isGuardActive, onCancel, onConfirm } =
-    useUnsavedAtom(newEventFormAtom);
+  const {
+    isDirty,
+    isGuardActive,
+    onCancel,
+    onConfirm,
+    reset: resetNewEventForm,
+  } = useUnsavedAtom(newEventFormAtom);
 
   const form = useForm<EventFormSchema>({
     resolver: zodResolver(EventFormGeneralInfoSchema),
-    defaultValues: {
-      name: newEventForm.name,
-      description: newEventForm.description,
-      openTime: newEventForm.openTime,
-      closeTime: newEventForm.closeTime,
-      openDate: newEventForm.openDate,
-      closeDate: newEventForm.closeDate,
-      openCondition: newEventForm.openCondition,
-      isFirstForm: newEventForm.isFirstForm,
-      isOpen: newEventForm.isOpen,
-      allowCompanions: newEventForm.allowCompanions,
-      maxCompanions: newEventForm.maxCompanions,
-    },
+    defaultValues: getGeneralInfoValues(newEventForm),
   });
 
   useAutoSave(setNewEventForm, form);
@@ -142,20 +149,10 @@ function CreateEventFormForm({
               title: t("newFormCreated"),
             });
 
-            setNewEventForm({
-              isOpen: true,
-              isFirstForm: false,
-              description: "",
-              name: "",
-              slug: "",
-              ...getDefaultFormDates(),
-              openCondition: "MANUAL",
-              attributes: [],
-              allowCompanions: false,
-              maxCompanions: 1,
-            });
-
-            form.reset();
+            form.reset(getGeneralInfoValues(newEventFormAtom.init));
+            // After the form, since its autosave writes to the atom. Anything other than the
+            // initial value would keep the unsaved changes guard on, which blocks the refresh below
+            resetNewEventForm();
             setIncludedAttributes([]);
             setCurrentStep(0);
             setDialogOpen(false);
@@ -229,6 +226,8 @@ function CreateEventFormForm({
             <form
               onSubmit={form.handleSubmit(steps[currentStep].onSubmit)}
               className="flex w-full flex-col gap-4"
+              // The schema validates the fields, with translated messages
+              noValidate
             >
               {steps[currentStep].content}
               <div

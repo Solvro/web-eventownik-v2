@@ -544,6 +544,8 @@
     "invalidEmail": "Nieprawidłowy adres email",
     "endDateBeforeStartDate": "Data zakończenia nie może być wcześniejsza niż data rozpoczęcia",
     "allowedFileTypes": "Dozwolone typy plików to: {extensions}",
+    "fileUploadFailed": "Nie udało się wgrać pliku. Spróbuj ponownie.",
+    "fileUploadThrottled": "Wgrano zbyt wiele plików naraz. Spróbuj ponownie za minutę, wgrane już pliki zostaną zachowane.",
     "maxFileSize": "Maksymalny rozmiar pliku to {maxSize} MB",
     "unauthorized": "Brak autoryzacji",
     "httpError": "Błąd {status} {statusText}",

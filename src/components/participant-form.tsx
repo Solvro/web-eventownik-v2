@@ -12,10 +12,7 @@ import type { FieldErrors } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import type {
-  CompanionSubmission,
-  SubmitFormError,
-} from "@/app/[eventSlug]/actions";
+import type { SubmitFormError } from "@/app/[eventSlug]/actions";
 import { AttributeInput } from "@/components/attribute-input";
 import { AttributeInputDrawing } from "@/components/attribute-input-drawing";
 import { AttributeInputFile } from "@/components/attribute-input-file";
@@ -145,17 +142,33 @@ export interface ConsentConfig {
   termsUrl?: string;
 }
 
+export interface FormFile {
+  attributeUuid: string;
+  /** The same object as long as the file isn't changed, also when the form is submitted again */
+  file: File;
+}
+
+export interface CompanionFormSubmission {
+  /** A new companion (registration form) */
+  email?: string;
+  /** An existing companion of the participant (later forms) */
+  participantId?: string;
+  /** Attribute values keyed by attribute UUID */
+  values: Record<string, unknown>;
+  files: FormFile[];
+}
+
 export interface ParticipantFormSubmitExtras {
   gdprConsent?: boolean;
   termsAccepted?: boolean;
-  companions?: CompanionSubmission[];
+  companions?: CompanionFormSubmission[];
 }
 
 interface ParticipantFormProps {
   formDefinitions: FormDefinition[];
   onSubmit: (
     values: Record<string, unknown>,
-    files: File[],
+    files: FormFile[],
     extras?: ParticipantFormSubmitExtras,
   ) => Promise<{
     success: boolean;
@@ -407,11 +420,11 @@ export function ParticipantForm({
         ownValues[name] = value;
       }
     }
-    const ownFiles = files.filter(
-      (file) => !file.name.startsWith(COMPANION_FIELD_PREFIX),
-    );
+    const ownFiles = files
+      .filter((file) => !file.name.startsWith(COMPANION_FIELD_PREFIX))
+      .map((file) => ({ attributeUuid: file.name, file }));
 
-    const companionSubmissions: CompanionSubmission[] = companionForms.map(
+    const companionSubmissions: CompanionFormSubmission[] = companionForms.map(
       (companionForm) => {
         const prefix = companionFieldName(companionForm.key, "");
         const companionValues: Record<string, unknown> = {};
@@ -436,12 +449,10 @@ export function ParticipantForm({
           values: companionValues,
           files: files
             .filter((file) => file.name.startsWith(prefix))
-            .map(
-              (file) =>
-                new File([file], toAttributeUuid(file.name), {
-                  type: file.type,
-                }),
-            ),
+            .map((file) => ({
+              attributeUuid: toAttributeUuid(file.name),
+              file,
+            })),
         };
       },
     );

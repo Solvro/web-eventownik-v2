@@ -126,7 +126,12 @@ function EventFormEditForm({
         onCancel={onCancel}
         onConfirm={onConfirm}
       />
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="space-y-8"
+        // The schema validates the fields, with translated messages
+        noValidate
+      >
         <div className="flex max-w-xl flex-col gap-8">
           <GeneralInfoForm />
           <AttributesReorder

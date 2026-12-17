@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getEventBlockAttributeBlocks } from "@/app/[eventSlug]/utils";
 import { ParticipantForm } from "@/components/participant-form";
 import type {
   CompanionsConfig,
   ConsentConfig,
+  FormFile,
+  ParticipantFormSubmitExtras,
 } from "@/components/participant-form";
+import type { EventDetailsKey } from "@/i18n/utils";
+import { FileUploadError, createFileUploader } from "@/lib/file-uploader";
 import type { Block } from "@/types/blocks";
 import type { FormDefinition } from "@/types/forms";
 import type { PublicParticipant } from "@/types/participant";
 
-import { submitParticipantForm } from "./actions";
+import { submitParticipantForm, uploadFormFile } from "./actions";
 
 export function FormGenerator({
   formDefinitions,
@@ -38,6 +42,13 @@ export function FormGenerator({
   const [eventBlocks, setEventBlocks] = useState(originalEventBlocks);
   const currentBlocksRef = useRef<Block[]>(originalEventBlocks);
   const isMounted = useRef(true);
+  const fileUploader = useMemo(
+    () =>
+      createFileUploader(async (file) =>
+        uploadFormFile(eventSlug, formUuid, file),
+      ),
+    [eventSlug, formUuid],
+  );
 
   useEffect(() => {
     isMounted.current = true;
@@ -80,19 +91,64 @@ export function FormGenerator({
     };
   }, [eventSlug, formDefinitions]);
 
+  async function uploadFiles(files: FormFile[]) {
+    const fileTokens: Record<string, string> = {};
+    for (const { attributeUuid, file } of files) {
+      fileTokens[attributeUuid] = await fileUploader.getToken(file);
+    }
+    return fileTokens;
+  }
+
+  async function handleSubmit(
+    values: Record<string, unknown>,
+    files: FormFile[],
+    {
+      companions: submittedCompanions,
+      ...extras
+    }: ParticipantFormSubmitExtras = {},
+  ) {
+    try {
+      const fileTokens = await uploadFiles(files);
+      const companionSubmissions = [];
+      for (const {
+        files: companionFiles,
+        ...companion
+      } of submittedCompanions ?? []) {
+        companionSubmissions.push({
+          ...companion,
+          fileTokens: await uploadFiles(companionFiles),
+        });
+      }
+
+      const result = await submitParticipantForm({
+        values,
+        formUuid,
+        eventUuid: eventSlug,
+        participantSlug: userSlug,
+        fileTokens,
+        companions: companionSubmissions,
+        ...extras,
+      });
+      if (!result.success && result.error === undefined) {
+        // No response, so the submission may have been saved and used the files
+        fileUploader.reset();
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof FileUploadError) {
+        const key: EventDetailsKey =
+          error.status === 429 ? "fileUploadThrottled" : "fileUploadFailed";
+        return { success: false, error: { key } };
+      }
+      fileUploader.reset();
+      throw error;
+    }
+  }
+
   return (
     <ParticipantForm
       formDefinitions={formDefinitions}
-      onSubmit={async (values, files, extras) =>
-        submitParticipantForm({
-          values,
-          formUuid,
-          eventUuid: eventSlug,
-          participantSlug: userSlug,
-          files,
-          ...extras,
-        })
-      }
+      onSubmit={handleSubmit}
       userData={userData}
       eventBlocks={eventBlocks}
       editMode={editMode}

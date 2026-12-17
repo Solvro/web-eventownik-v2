@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 
 import type { EventDetailsKey } from "@/i18n/utils";
 import { API_URL } from "@/lib/api";
+import type { FileUploadResult } from "@/lib/file-uploader";
 import { isValidUuid } from "@/lib/is-valid-uuid";
 
 interface ErrorResponse {
@@ -19,8 +20,8 @@ export interface CompanionSubmission {
   participantId?: string;
   /** Attribute values keyed by attribute UUID */
   values: Record<string, unknown>;
-  /** Files named by their attribute UUID */
-  files: File[];
+  /** Tokens of the uploaded files keyed by attribute UUID */
+  fileTokens: Record<string, string>;
 }
 
 interface SubmitFormOptions {
@@ -30,7 +31,8 @@ interface SubmitFormOptions {
    */
   eventUuid: string;
   formUuid: string;
-  files: File[];
+  /** Tokens of the uploaded files keyed by attribute UUID */
+  fileTokens: Record<string, string>;
   participantSlug?: string;
   /** Registration form only */
   gdprConsent?: boolean;
@@ -53,16 +55,19 @@ interface SubmitFormResult {
   error?: SubmitFormError;
 }
 
-interface UploadFileResponse {
-  fileToken: string;
-  expiresAt: string;
-}
-
-async function uploadFormFile(
+/**
+ * Uploads one file of the form and returns its token, which is then sent as the attribute value.
+ * Each file is a separate action, so a group's files don't add up to the action body size limit.
+ */
+export async function uploadFormFile(
   eventUuid: string,
   formUuid: string,
   file: File,
-): Promise<UploadFileResponse> {
+): Promise<FileUploadResult> {
+  if (!isValidUuid(formUuid)) {
+    return { success: false };
+  }
+
   const formData = new FormData();
   formData.append("file", file);
 
@@ -70,58 +75,59 @@ async function uploadFormFile(
   const requestHeaders = await headers();
   const forwardedFor = requestHeaders.get("x-forwarded-for");
 
-  const response = await fetch(
-    `${API_URL}/public/events/${encodeURIComponent(eventUuid)}/forms/${encodeURIComponent(formUuid)}/files`,
-    {
-      method: "POST",
-      body: formData,
-      ...(forwardedFor != null && {
-        headers: { "X-Forwarded-For": forwardedFor },
-      }),
-    },
-  );
+  try {
+    const response = await fetch(
+      `${API_URL}/public/events/${encodeURIComponent(eventUuid)}/forms/${encodeURIComponent(formUuid)}/files`,
+      {
+        method: "POST",
+        body: formData,
+        ...(forwardedFor != null && {
+          headers: { "X-Forwarded-For": forwardedFor },
+        }),
+      },
+    );
 
-  if (!response.ok) {
-    throw new Error(`Failed to upload file: ${file.name}`);
+    if (!response.ok) {
+      console.error(
+        `[uploadFormFile] Failed to upload file: ${file.name}`,
+        response.status,
+      );
+      return { success: false, status: response.status };
+    }
+
+    const { fileToken, expiresAt } = (await response.json()) as {
+      fileToken: string;
+      expiresAt: string | number;
+    };
+    return { success: true, fileToken, expiresAt };
+  } catch (error) {
+    console.error(
+      `[uploadFormFile] Failed to upload file: ${file.name}`,
+      error,
+    );
+    return { success: false };
   }
-
-  return (await response.json()) as UploadFileResponse;
 }
 
-/**
- * Uploads the files of one person and returns their attribute values in the submission format.
- * Files are named by their attribute UUID.
- */
-async function toAttributes(
-  eventUuid: string,
-  formUuid: string,
+/** Returns the attribute values of one person in the submission format */
+function toAttributes(
   values: Record<string, unknown>,
-  files: File[],
+  fileTokens: Record<string, string>,
 ) {
-  const fileAttributes = await Promise.all(
-    files.map(async (file) => {
-      const result = await uploadFormFile(eventUuid, formUuid, file);
-      return {
-        attributeUuid: file.name,
-        value: result.fileToken,
-      };
-    }),
-  );
-
   const {
     email: _email,
     "cf-turnstile-response": _turnstileToken,
     ...attributeValues
   } = values;
-  const uploadedAttributeUuids = new Set(
-    fileAttributes.map((attribute) => attribute.attributeUuid),
-  );
   const regularAttributes = Object.entries(attributeValues)
-    .filter(([attributeUuid]) => !uploadedAttributeUuids.has(attributeUuid))
+    .filter(([attributeUuid]) => !Object.hasOwn(fileTokens, attributeUuid))
     .map(([attributeUuid, value]) => ({
       attributeUuid,
       value: value === "null" ? null : (value ?? null),
     }));
+  const fileAttributes = Object.entries(fileTokens).map(
+    ([attributeUuid, value]) => ({ attributeUuid, value }),
+  );
 
   return [...regularAttributes, ...fileAttributes];
 }
@@ -133,7 +139,7 @@ export async function submitParticipantForm({
   values,
   eventUuid,
   formUuid,
-  files,
+  fileTokens,
   participantSlug,
   gdprConsent,
   termsAccepted,
@@ -144,13 +150,6 @@ export async function submitParticipantForm({
   }
 
   try {
-    const [ownAttributes, ...companionAttributes] = await Promise.all([
-      toAttributes(eventUuid, formUuid, values, files),
-      ...companions.map(async (companion) =>
-        toAttributes(eventUuid, formUuid, companion.values, companion.files),
-      ),
-    ]);
-
     const payload = {
       email: values.email,
       "cf-turnstile-response": values["cf-turnstile-response"],
@@ -158,15 +157,15 @@ export async function submitParticipantForm({
       ...(gdprConsent !== undefined && { gdprConsent }),
       ...(termsAccepted !== undefined && { termsAccepted }),
       ...(companions.length > 0 && {
-        companions: companions.map((companion, index) => ({
+        companions: companions.map((companion) => ({
           ...(companion.email !== undefined && { email: companion.email }),
           ...(companion.participantId !== undefined && {
             participantId: companion.participantId,
           }),
-          attributes: companionAttributes[index],
+          attributes: toAttributes(companion.values, companion.fileTokens),
         })),
       }),
-      attributes: ownAttributes,
+      attributes: toAttributes(values, fileTokens),
     };
 
     const response = await fetch(
