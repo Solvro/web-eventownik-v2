@@ -514,6 +514,7 @@
     "templateSaved": "Zapisano zmiany w szablonie",
     "templateSaveFailed": "Nie udało się zapisać zmian w szablonie!",
     "explanation": "Wyjaśnienie",
+    "attributeChangedTriggerConfig": "Mail wysyła się, gdy atrybut „{attribute}” zmieni się na: {value, select, true {zaznaczony} false {odznaczony} other {{value}}}. Tego warunku nie można jeszcze zmienić w panelu.",
     "triggerNoAdditionalConfiguration": "Ten wyzwalacz nie wymaga dodatkowej konfiguracji",
     "form": "Formularz",
     "selectForm": "Wybierz formularz",

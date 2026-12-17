@@ -7,7 +7,7 @@ import { Loader, Save, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { JSX } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -138,6 +138,7 @@ export function EventSettingsTabs({
   const router = useRouter();
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
 
   const form = useForm<z.infer<typeof EventSettingsSchema>>({
     resolver: zodResolver(EventSettingsSchema),
@@ -177,8 +178,15 @@ export function EventSettingsTabs({
   });
 
   const { isGuardActive, onCancel, onConfirm } = useUnsavedForm(
-    form.formState.isDirty,
+    form.formState.isDirty && !isDeleted,
   );
+
+  // Runs after the unsaved changes guard is off, so it doesn't stop leaving the deleted event
+  useEffect(() => {
+    if (isDeleted) {
+      router.replace("/dashboard/events");
+    }
+  }, [isDeleted, router]);
 
   setEventPrimaryColors(form.getValues("primaryColor"));
 
@@ -343,7 +351,7 @@ export function EventSettingsTabs({
         variant: "default",
         title: t("eventDeleted"),
       });
-      router.push("/dashboard/events");
+      setIsDeleted(true);
     }
     setIsDeleteEventDialogOpen(false);
   };

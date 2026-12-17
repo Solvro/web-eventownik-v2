@@ -76,6 +76,19 @@ const updatePosition = async (
   });
 };
 
+interface TagAttributes {
+  id: string | null;
+  label?: string | null;
+}
+
+/** Tags saved without a `data-label` have no label, and the editor crashes on an empty text node */
+function getTagLabel(tags: MessageTag[], { id, label }: TagAttributes) {
+  if (label != null && label !== "") {
+    return label;
+  }
+  return tags.find((tag) => tag.value === id)?.title ?? id ?? "";
+}
+
 let activePopupEditor: Editor | null = null;
 
 const getSuggestionOptions = (suggestionList: MessageTag[]) => {
@@ -201,7 +214,7 @@ export const setupSuggestions = (
             },
             options.HTMLAttributes,
           ),
-          node.attrs.label,
+          getTagLabel(allTags, node.attrs as TagAttributes),
         ];
       },
     }),

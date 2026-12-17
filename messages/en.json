@@ -515,6 +515,7 @@
     "templateSaved": "Template changes have been saved",
     "templateSaveFailed": "Failed to save template changes!",
     "explanation": "Explanation",
+    "attributeChangedTriggerConfig": "The email is sent when the “{attribute}” attribute changes to: {value, select, true {checked} false {unchecked} other {{value}}}. This condition can't be changed in the dashboard yet.",
     "triggerNoAdditionalConfiguration": "This trigger does not require additional configuration",
     "form": "Form",
     "selectForm": "Select a form",
