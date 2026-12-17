@@ -8,6 +8,19 @@ import { isValidUuid } from "@/lib/is-valid-uuid";
 
 interface ErrorResponse {
   message?: string | string[];
+  /** Sent with 409 Conflict: the emails that are already registered for the event */
+  takenEmails?: string[];
+}
+
+export interface CompanionSubmission {
+  /** A new companion, registered with this email (registration form) */
+  email?: string;
+  /** An existing companion of the participant (later forms) */
+  participantId?: string;
+  /** Attribute values keyed by attribute UUID */
+  values: Record<string, unknown>;
+  /** Files named by their attribute UUID */
+  files: File[];
 }
 
 interface SubmitFormOptions {
@@ -19,6 +32,12 @@ interface SubmitFormOptions {
   formUuid: string;
   files: File[];
   participantSlug?: string;
+  /** Registration form only */
+  gdprConsent?: boolean;
+  /** Registration form only, when the event has terms */
+  termsAccepted?: boolean;
+  /** New companions on the registration form, existing companions on later forms */
+  companions?: CompanionSubmission[];
 }
 
 export interface SubmitFormError {
@@ -30,6 +49,7 @@ export interface SubmitFormError {
 interface SubmitFormResult {
   success: boolean;
   isEmailTaken?: boolean;
+  takenEmails?: string[];
   error?: SubmitFormError;
 }
 
@@ -69,6 +89,44 @@ async function uploadFormFile(
 }
 
 /**
+ * Uploads the files of one person and returns their attribute values in the submission format.
+ * Files are named by their attribute UUID.
+ */
+async function toAttributes(
+  eventUuid: string,
+  formUuid: string,
+  values: Record<string, unknown>,
+  files: File[],
+) {
+  const fileAttributes = await Promise.all(
+    files.map(async (file) => {
+      const result = await uploadFormFile(eventUuid, formUuid, file);
+      return {
+        attributeUuid: file.name,
+        value: result.fileToken,
+      };
+    }),
+  );
+
+  const {
+    email: _email,
+    "cf-turnstile-response": _turnstileToken,
+    ...attributeValues
+  } = values;
+  const uploadedAttributeUuids = new Set(
+    fileAttributes.map((attribute) => attribute.attributeUuid),
+  );
+  const regularAttributes = Object.entries(attributeValues)
+    .filter(([attributeUuid]) => !uploadedAttributeUuids.has(attributeUuid))
+    .map(([attributeUuid, value]) => ({
+      attributeUuid,
+      value: value === "null" ? null : (value ?? null),
+    }));
+
+  return [...regularAttributes, ...fileAttributes];
+}
+
+/**
  * Server action for both register and 2nd stage participant form submissions.
  */
 export async function submitParticipantForm({
@@ -77,41 +135,38 @@ export async function submitParticipantForm({
   formUuid,
   files,
   participantSlug,
+  gdprConsent,
+  termsAccepted,
+  companions = [],
 }: SubmitFormOptions): Promise<SubmitFormResult> {
   if (!isValidUuid(formUuid)) {
     return { success: false, error: { message: "Invalid form identifier" } };
   }
 
   try {
-    const fileUploadPromises = files.map(async (file) => {
-      const result = await uploadFormFile(eventUuid, formUuid, file);
-      return {
-        attributeUuid: file.name,
-        value: result.fileToken,
-      };
-    });
-
-    const fileAttributes = await Promise.all(fileUploadPromises);
-
-    const {
-      email,
-      "cf-turnstile-response": turnstileToken,
-      ...attributeValues
-    } = values;
-    const regularAttributes = Object.entries(attributeValues).map(
-      ([attributeUuid, value]) => ({
-        attributeUuid,
-        value: value === "null" ? null : (value ?? null),
-      }),
-    );
-
-    const attributes = [...regularAttributes, ...fileAttributes];
+    const [ownAttributes, ...companionAttributes] = await Promise.all([
+      toAttributes(eventUuid, formUuid, values, files),
+      ...companions.map(async (companion) =>
+        toAttributes(eventUuid, formUuid, companion.values, companion.files),
+      ),
+    ]);
 
     const payload = {
-      email,
-      "cf-turnstile-response": turnstileToken,
+      email: values.email,
+      "cf-turnstile-response": values["cf-turnstile-response"],
       ...(participantSlug != null && { participantId: participantSlug }),
-      attributes,
+      ...(gdprConsent !== undefined && { gdprConsent }),
+      ...(termsAccepted !== undefined && { termsAccepted }),
+      ...(companions.length > 0 && {
+        companions: companions.map((companion, index) => ({
+          ...(companion.email !== undefined && { email: companion.email }),
+          ...(companion.participantId !== undefined && {
+            participantId: companion.participantId,
+          }),
+          attributes: companionAttributes[index],
+        })),
+      }),
+      attributes: ownAttributes,
     };
 
     const response = await fetch(
@@ -143,6 +198,7 @@ export async function submitParticipantForm({
         success: false,
         // The backend responds with 409 only when the email is already registered for the event
         isEmailTaken: response.status === 409,
+        takenEmails: errorData.takenEmails,
         error: errorMessages
           ? { message: errorMessages }
           : {

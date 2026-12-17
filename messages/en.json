@@ -557,7 +557,12 @@
     "closingDateTime": "Closing date and time",
     "openTimeRequired": "Opening time cannot be empty",
     "closeTimeRequired": "Closing time cannot be empty",
-    "closeDateMustBeAfterOpenDate": "Closing date must be after the opening date"
+    "closeDateMustBeAfterOpenDate": "Closing date must be after the opening date",
+    "allowCompanions": "Companions",
+    "allowCompanionsDescr": "A participant can register companions together with themselves by filling in the same form for them. Each person takes one place in the limit, and only the registering participant gets emails.",
+    "maxCompanions": "Maximum number of companions",
+    "maxCompanionsDescr": "How many companions one participant can add (1–20).",
+    "maxCompanionsInvalid": "Enter a number from 1 to 20"
   },
   "EventPermissions": {
     "forms": "Forms",
@@ -629,6 +634,7 @@
     "blockDataFetchFailed": "Failed to fetch data about this block or your attributes",
     "fileUploadRequired": "Please upload a file",
     "drawingRequired": "Please draw something",
+    "blockNotEnoughPlaces": "“{block}” has {free} places left, but it was chosen for {count} people",
     "fieldRequired": "Field {name} cannot be empty",
     "fieldMinSelect": "Select at least one option for field {name}",
     "fieldMaxSelect": "Selected too many options for field {name}",
@@ -637,7 +643,23 @@
     "fieldNumber": "Field {name} must be a number",
     "fieldDate": "Field {name} must be a date",
     "fieldRequiredChecked": "Field {name} must be selected",
-    "fieldPhone": "Field {name} must be a valid phone number"
+    "fieldPhone": "Field {name} must be a valid phone number",
+    "addCompanion": "Add a companion",
+    "removeCompanion": "Remove companion {number}",
+    "companionTitle": "Companion {number}",
+    "companionEmailPlaceholder": "Companion's email address",
+    "companionsPlacesInfo": "This registration will take {count, plural, one {# place} other {# places}}.",
+    "companionsMax": "You can register up to {count, plural, one {# companion} other {# companions}}.",
+    "companionsLimitReached": "Companion limit reached ({count}).",
+    "companionsNoPlacesLeft": "No places left for more people.",
+    "sameBlocksForGroup": "Same choice for the whole group ({attributes})",
+    "sameBlocksForGroupDescription": "Choose once and it will be saved for you and {count, plural, one {your companion} other {your # companions}}. Untick to choose for each person separately.",
+    "gdprConsentLabel": "I consent to the processing of the personal data given in this form (mine and my companions') for the purpose of organizing the event.",
+    "gdprConsentRequired": "Consent to the processing of personal data is required",
+    "termsLabel": "I accept the event terms.",
+    "termsLabelPrefix": "I accept the",
+    "termsLinkText": "event terms",
+    "termsRequired": "You have to accept the terms"
   },
   "Homepage": {
     "HighlightedEvents": {
@@ -739,7 +761,7 @@
     "formsAndReservations": "Forms and event registration",
     "formsAndReservationsDescr": "Create forms with selected attributes, generate registration links, and automatically share second-stage forms — including real-time registration updates.",
     "registrationManagement": "Registration management",
-    "registrationManagementDescr": "Choose how registered participants are displayed\u00A0— anonymously, by full name, or using a custom attribute.",
+    "registrationManagementDescr": "Choose how registered participants are displayed — anonymously, by full name, or using a custom attribute.",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "alertLink": "Alert link",
@@ -941,7 +963,10 @@
     "removeAdditionalOptions": "Remove additional options",
     "serverError": "The server is not working properly. Please try again later",
     "unexpectedError": "An unexpected error occurred. Please try again",
-    "invalidUuid": "Invalid resource UUID"
+    "invalidUuid": "Invalid resource UUID",
+    "columnCompanionTitle": "Companion",
+    "companionOf": "Companion of {email}",
+    "withCompanions": "+{count, plural, one {# companion} other {# companions}}"
   },
   "Themes": {
     "light": "Light",

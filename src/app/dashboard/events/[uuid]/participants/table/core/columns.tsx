@@ -2,7 +2,13 @@ import type { Row } from "@tanstack/react-table";
 import { createColumnHelper } from "@tanstack/react-table";
 import type { useTranslations as UseTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { legacyTranslate } from "@/lib/utils";
 import type { Attribute } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
@@ -72,6 +78,48 @@ function getBaseColumns(t: TableTranslator) {
       meta: { name: t("columnEmailTitle") },
       header: (info) => <SortHeader info={info} name={t("columnEmailTitle")} />,
       cell: (info) => <EditableCell info={info} />,
+    }),
+    columnHelper.display({
+      id: "companion",
+      size: 190,
+      minSize: 140,
+      maxSize: 320,
+      meta: { name: t("columnCompanionTitle") },
+      header: t("columnCompanionTitle"),
+      enableSorting: false,
+      cell: ({ row }) => {
+        const { companionOfEmail, companionEmails } = row.original;
+        if (companionOfEmail != null) {
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="secondary" className="max-w-full justify-start">
+                  <span className="truncate">
+                    {t("companionOf", { email: companionOfEmail })}
+                  </span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                {t("companionOf", { email: companionOfEmail })}
+              </TooltipContent>
+            </Tooltip>
+          );
+        }
+        if (companionEmails != null && companionEmails !== "") {
+          const count = companionEmails.split(", ").length;
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline">
+                  {t("withCompanions", { count })}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>{companionEmails}</TooltipContent>
+            </Tooltip>
+          );
+        }
+        return null;
+      },
     }),
     columnHelper.accessor("createdAt", {
       size: 160,

@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { getEventBlockAttributeBlocks } from "@/app/[eventSlug]/utils";
 import { ParticipantForm } from "@/components/participant-form";
+import type {
+  CompanionsConfig,
+  ConsentConfig,
+} from "@/components/participant-form";
 import type { Block } from "@/types/blocks";
 import type { FormDefinition } from "@/types/forms";
 import type { PublicParticipant } from "@/types/participant";
@@ -18,6 +22,8 @@ export function FormGenerator({
   eventSlug,
   userSlug,
   editMode,
+  companions,
+  consent,
 }: {
   formDefinitions: FormDefinition[];
   userData?: PublicParticipant;
@@ -26,6 +32,8 @@ export function FormGenerator({
   eventSlug: string;
   userSlug?: string;
   editMode: boolean;
+  companions?: CompanionsConfig;
+  consent?: ConsentConfig;
 }) {
   const [eventBlocks, setEventBlocks] = useState(originalEventBlocks);
   const currentBlocksRef = useRef<Block[]>(originalEventBlocks);
@@ -75,19 +83,22 @@ export function FormGenerator({
   return (
     <ParticipantForm
       formDefinitions={formDefinitions}
-      onSubmit={async (values, files) =>
+      onSubmit={async (values, files, extras) =>
         submitParticipantForm({
           values,
           formUuid,
           eventUuid: eventSlug,
           participantSlug: userSlug,
           files,
+          ...extras,
         })
       }
       userData={userData}
       eventBlocks={eventBlocks}
       editMode={editMode}
       includeEmail={!editMode}
+      companions={companions}
+      consent={consent}
     />
   );
 }

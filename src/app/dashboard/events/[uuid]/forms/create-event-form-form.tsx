@@ -83,6 +83,8 @@ function CreateEventFormForm({
       openCondition: newEventForm.openCondition,
       isFirstForm: newEventForm.isFirstForm,
       isOpen: newEventForm.isOpen,
+      allowCompanions: newEventForm.allowCompanions,
+      maxCompanions: newEventForm.maxCompanions,
     },
   });
 
@@ -149,6 +151,8 @@ function CreateEventFormForm({
               ...getDefaultFormDates(),
               openCondition: "MANUAL",
               attributes: [],
+              allowCompanions: false,
+              maxCompanions: 1,
             });
 
             form.reset();

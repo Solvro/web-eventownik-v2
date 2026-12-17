@@ -39,6 +39,13 @@ export const EventFormGeneralInfoSchema = z
     openCondition: z.enum(["MANUAL", "ON_DATE"]),
     isFirstForm: z.boolean().default(false),
     isOpen: z.boolean().default(true),
+    allowCompanions: z.boolean().default(false),
+    maxCompanions: z.coerce
+      .number({ invalid_type_error: "maxCompanionsInvalid" })
+      .int("maxCompanionsInvalid")
+      .min(1, "maxCompanionsInvalid")
+      .max(20, "maxCompanionsInvalid")
+      .default(1),
   })
   .refine(
     ({ isFirstForm, description }) =>
@@ -214,6 +221,56 @@ export function GeneralInfoForm({ className }: GeneralInfoFormProps) {
           </FormItem>
         )}
       />
+
+      {watch("isFirstForm") ? (
+        <FormField
+          name="allowCompanions"
+          control={control}
+          render={({ field }) => (
+            <FormItem className="flex w-fit flex-col">
+              <FormLabel>{t("allowCompanions")}</FormLabel>
+              <FormDescription>{t("allowCompanionsDescr")}</FormDescription>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  className="m-0"
+                  disabled={formState.isSubmitting ? true : undefined}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+      ) : null}
+
+      {watch("isFirstForm") && watch("allowCompanions") ? (
+        <FormField
+          name="maxCompanions"
+          control={control}
+          render={({ field }) => (
+            <FormItem className="flex w-fit flex-col">
+              <FormLabel>{t("maxCompanions")}</FormLabel>
+              <FormDescription>{t("maxCompanionsDescr")}</FormDescription>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={1}
+                  max={20}
+                  className="w-32"
+                  disabled={formState.isSubmitting ? true : undefined}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage className="text-sm text-red-500">
+                {translateOrFallback(
+                  t,
+                  formState.errors.maxCompanions?.message,
+                )}
+              </FormMessage>
+            </FormItem>
+          )}
+        />
+      ) : null}
 
       <FormField
         control={control}

@@ -20,6 +20,10 @@ export function flattenParticipant(
     createdAt: participant.createdAt,
     mode: "view",
     wasExpanded,
+    companionOfEmail: participant.companionOf?.email ?? null,
+    companionEmails: (participant.companions ?? [])
+      .map((companion) => companion.email)
+      .join(", "),
   };
 
   for (const attribute of participant.attributes) {

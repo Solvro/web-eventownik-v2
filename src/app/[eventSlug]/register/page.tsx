@@ -128,6 +128,25 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
         formUuid={form.uuid}
         eventSlug={eventSlug}
         editMode={false}
+        consent={{
+          requireTerms: policyLink != null,
+          termsUrl: policyLink?.url,
+        }}
+        companions={
+          publicForm.allowCompanions
+            ? {
+                maxCompanions: publicForm.maxCompanions,
+                placesLeft:
+                  event.participantsLimit === null
+                    ? null
+                    : Math.max(
+                        event.participantsLimit -
+                          (event.registeredParticipantCount ?? 0),
+                        0,
+                      ),
+              }
+            : undefined
+        }
       />
 
       {/* The privacy policy page was removed, it will be replaced by a new GDPR clause page */}

@@ -22,6 +22,15 @@ export interface Participant {
     trigger: string;
     triggerValue: string;
   }[];
+  /** The participant who registered this one as their companion, null when registered on their own */
+  companionOf?: ParticipantReference | null;
+  /** Companions registered together with this participant */
+  companions?: ParticipantReference[];
+}
+
+export interface ParticipantReference {
+  uuid: string;
+  email: string;
 }
 
 /** TODO: Public participant endpoint has a different attribute response shape.
@@ -42,6 +51,8 @@ export interface PublicParticipant {
     updatedAt: string;
     attribute: PublicFormAttribute;
   }[];
+  /** Companions registered together with this participant, who fills in later forms for them */
+  companions?: PublicParticipant[];
 }
 
 export interface GetParticipantsResponse {
@@ -51,8 +62,12 @@ export interface GetParticipantsResponse {
 
 export interface FlattenedParticipant extends Omit<
   Participant,
-  "attributes" | "emails"
+  "attributes" | "emails" | "companionOf" | "companions"
 > {
+  /** Email of the participant who registered this one as their companion */
+  companionOfEmail?: string | null;
+  /** Comma-separated emails of the companions registered by this participant */
+  companionEmails?: string;
   mode: "edit" | "view";
   wasExpanded: boolean;
   [attributeUuid: string]: ParticipantAttributeValueType;

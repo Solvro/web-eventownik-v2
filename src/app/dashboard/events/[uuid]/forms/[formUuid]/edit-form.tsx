@@ -61,6 +61,8 @@ function EventFormEditForm({
       isFirstForm,
       isOpen: formToEdit.isOpen,
       openCondition: formToEdit.openCondition,
+      allowCompanions: formToEdit.allowCompanions,
+      maxCompanions: formToEdit.maxCompanions,
     },
   });
   const { toast } = useToast();

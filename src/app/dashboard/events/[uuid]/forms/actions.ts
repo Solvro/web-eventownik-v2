@@ -48,6 +48,8 @@ export async function createEventForm(
       isFirstForm: form.isFirstForm,
       isOpen: form.isOpen,
       openCondition: form.openCondition,
+      allowCompanions: form.isFirstForm === true && form.allowCompanions,
+      maxCompanions: form.maxCompanions,
     }),
   });
 
@@ -114,6 +116,12 @@ export async function updateEventForm(
         isFirstForm: form.isFirstForm,
         isOpen: form.isOpen,
         openCondition: form.openCondition,
+        // Companions only apply to the registration form
+        allowCompanions:
+          form.allowCompanions === undefined
+            ? undefined
+            : form.isFirstForm === true && form.allowCompanions,
+        maxCompanions: form.maxCompanions,
       }),
     },
   );

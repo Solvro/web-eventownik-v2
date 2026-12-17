@@ -556,7 +556,12 @@
     "closingDateTime": "Data i godzina zamknięcia",
     "openTimeRequired": "Godzina otwarcia nie może być pusta",
     "closeTimeRequired": "Godzina zamknięcia nie może być pusta",
-    "closeDateMustBeAfterOpenDate": "Data zamknięcia musi być po dacie otwarcia"
+    "closeDateMustBeAfterOpenDate": "Data zamknięcia musi być po dacie otwarcia",
+    "allowCompanions": "Osoby towarzyszące",
+    "allowCompanionsDescr": "Uczestnik może zapisać razem ze sobą osoby towarzyszące, wypełniając za nie ten sam formularz. Każda osoba zajmuje jedno miejsce w limicie, a e-maile dostaje tylko zapisujący uczestnik.",
+    "maxCompanions": "Maksymalna liczba osób towarzyszących",
+    "maxCompanionsDescr": "Ile osób towarzyszących może dodać jeden uczestnik (1–20).",
+    "maxCompanionsInvalid": "Podaj liczbę od 1 do 20"
   },
   "EventPermissions": {
     "forms": "Formularze",
@@ -628,6 +633,7 @@
     "blockDataFetchFailed": "Nie udało się pobrać danych o tym bloku lub o twoich atrybutach",
     "fileUploadRequired": "To pole wymaga wgrania pliku",
     "drawingRequired": "To pole wymaga narysowania czegoś",
+    "blockNotEnoughPlaces": "Przy „{block}” zostało miejsc: {free}, a wybrano go dla {count} osób",
     "fieldRequired": "Pole {name} nie może być puste",
     "fieldMinSelect": "Wybierz przynajmniej jedną opcję dla pola {name}",
     "fieldMaxSelect": "Wybrano zbyt wiele opcji dla pola {name}",
@@ -636,7 +642,23 @@
     "fieldNumber": "Pole {name} musi być liczbą",
     "fieldDate": "Pole {name} musi być datą",
     "fieldRequiredChecked": "Pole {name} musi być zaznaczone",
-    "fieldPhone": "Pole {name} musi być numerem telefonu"
+    "fieldPhone": "Pole {name} musi być numerem telefonu",
+    "addCompanion": "Dodaj osobę towarzyszącą",
+    "removeCompanion": "Usuń osobę towarzyszącą {number}",
+    "companionTitle": "Osoba towarzysząca {number}",
+    "companionEmailPlaceholder": "Adres e-mail osoby towarzyszącej",
+    "companionsPlacesInfo": "Zgłoszenie zajmie {count, plural, one {# miejsce} few {# miejsca} many {# miejsc} other {# miejsca}}.",
+    "companionsMax": "Możesz zapisać maksymalnie {count, plural, one {# osobę towarzyszącą} few {# osoby towarzyszące} many {# osób towarzyszących} other {# osoby towarzyszącej}}.",
+    "companionsLimitReached": "Osiągnięto limit osób towarzyszących ({count}).",
+    "companionsNoPlacesLeft": "Brak wolnych miejsc dla kolejnych osób.",
+    "sameBlocksForGroup": "Ten sam wybór dla całej grupy ({attributes})",
+    "sameBlocksForGroupDescription": "Wybierasz raz, a wybór zapisze się dla Ciebie i {count, plural, one {Twojej osoby towarzyszącej} other {Twoich # osób towarzyszących}}. Odznacz, żeby wybrać osobno dla każdej osoby.",
+    "gdprConsentLabel": "Wyrażam zgodę na przetwarzanie danych osobowych podanych w formularzu (moich i osób towarzyszących) w celu organizacji wydarzenia.",
+    "gdprConsentRequired": "Zgoda na przetwarzanie danych osobowych jest wymagana",
+    "termsLabel": "Akceptuję regulamin wydarzenia.",
+    "termsLabelPrefix": "Akceptuję",
+    "termsLinkText": "regulamin wydarzenia",
+    "termsRequired": "Akceptacja regulaminu jest wymagana"
   },
   "Homepage": {
     "HighlightedEvents": {
@@ -738,7 +760,7 @@
     "formsAndReservations": "Formularze i zapisy na miejsca",
     "formsAndReservationsDescr": "Tworzenie formularzy z wybranymi atrybutami, generowanie linków rejestracyjnych i automatyczne udostępnianie formularzy II etapu — w tym zapisy na miejsca aktualizowane w czasie rzeczywistym.",
     "registrationManagement": "Zarządzanie zapisami",
-    "registrationManagementDescr": "Ustaw w jaki sposób będą pokazywać się osoby zapisane na poszczególne miejsca\u00A0— anonimowo, imię i nazwisko, a może nawet inny atrybut.",
+    "registrationManagementDescr": "Ustaw w jaki sposób będą pokazywać się osoby zapisane na poszczególne miejsca — anonimowo, imię i nazwisko, a może nawet inny atrybut.",
     "openMenu": "Otwórz menu",
     "closeMenu": "Zamknij menu",
     "alertLink": "Link w alercie",
@@ -940,7 +962,10 @@
     "removeAdditionalOptions": "Usuń dodatkowe opcje",
     "serverError": "Serwer nie działa poprawnie. Spróbuj ponownie później",
     "unexpectedError": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie",
-    "invalidUuid": "Nieprawidłowe UUID zasobu"
+    "invalidUuid": "Nieprawidłowe UUID zasobu",
+    "columnCompanionTitle": "Osoba towarzysząca",
+    "companionOf": "Towarzyszy: {email}",
+    "withCompanions": "+{count, plural, one {# osoba towarzysząca} few {# osoby towarzyszące} many {# osób towarzyszących} other {# osoby towarzyszącej}}"
   },
   "Themes": {
     "light": "Jasny",
