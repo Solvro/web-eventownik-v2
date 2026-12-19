@@ -22,6 +22,10 @@ export interface Participant {
     trigger: string;
     triggerValue: string;
   }[];
+  /** Whether GDPR consent was recorded (given when registering through the form) */
+  gdprConsent?: boolean;
+  /** ISO date of the GDPR consent, null when none was recorded */
+  gdprConsentAt?: string | null;
 }
 
 /** TODO: Public participant endpoint has a different attribute response shape.

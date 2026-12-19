@@ -29,6 +29,9 @@ describe("Export data", () => {
     expect(exportButton).toBeVisible();
 
     await user.click(exportButton);
+    await user.click(
+      screen.getByRole("menuitem", { name: /eksportuj uczestników/i }),
+    );
 
     expect(downloadFileSpy).toHaveBeenCalledOnce();
   });
@@ -47,8 +50,41 @@ describe("Export data", () => {
     expect(exportButton).toBeVisible();
 
     await user.click(exportButton);
+    await user.click(
+      screen.getByRole("menuitem", { name: /eksportuj uczestników/i }),
+    );
 
     const toast = screen.getByText(/nie powiódł/i);
     expect(toast).toBeVisible();
   });
+
+  it.each([
+    { option: /eksportuj uczestników/i, includeConsent: null },
+    { option: /eksportuj z danymi zgód/i, includeConsent: "true" },
+  ])(
+    "should request consent columns only when asked ($includeConsent)",
+    async ({ option, includeConsent }) => {
+      const requestedUrls: URL[] = [];
+      server.use(
+        http.get<{ eventUuid: string }>(
+          `${API_URL}/events/:eventUuid/import-export/participants`,
+          ({ request }) => {
+            requestedUrls.push(new URL(request.url));
+            return HttpResponse.json({}, { status: 500 });
+          },
+        ),
+      );
+      const { participants, attributes } = textCaseData;
+      const { user, exportButton } = renderTable(participants, attributes);
+
+      await user.click(exportButton);
+      await user.click(screen.getByRole("menuitem", { name: option }));
+
+      await screen.findByText(/nie powiódł/i);
+      expect(requestedUrls).toHaveLength(1);
+      expect(requestedUrls[0].searchParams.get("includeConsent")).toBe(
+        includeConsent,
+      );
+    },
+  );
 });
