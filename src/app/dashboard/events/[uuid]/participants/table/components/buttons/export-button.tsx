@@ -7,6 +7,12 @@ import { useState } from "react";
 import { exportData } from "@/app/dashboard/events/[uuid]/participants/actions";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -20,10 +26,10 @@ export function ExportButton({ eventUuid }: { eventUuid: string }) {
   const { toast } = useToast();
   const [isQuerying, setIsQuerying] = useState(false);
 
-  async function handleExportClick() {
+  async function handleExport(includeConsent: boolean) {
     try {
       setIsQuerying(true);
-      const result = await exportData(eventUuid);
+      const result = await exportData(eventUuid, includeConsent);
       setIsQuerying(false);
 
       if (!result.success) {
@@ -51,23 +57,46 @@ export function ExportButton({ eventUuid }: { eventUuid: string }) {
   }
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          onClick={handleExportClick}
-          size="icon"
-          variant="outline"
-          disabled={isQuerying}
-          aria-label={t("exportToExcel")}
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon"
+              variant="outline"
+              disabled={isQuerying}
+              aria-label={t("exportToExcel")}
+            >
+              {isQuerying ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download />
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>{t("exportToExcel")}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="max-w-xs">
+        <DropdownMenuItem
+          onSelect={() => {
+            void handleExport(false);
+          }}
         >
-          {isQuerying ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download />
-          )}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{t("exportToExcel")}</TooltipContent>
-    </Tooltip>
+          {t("exportParticipants")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="flex-col items-start gap-0.5"
+          onSelect={() => {
+            void handleExport(true);
+          }}
+        >
+          <span>{t("exportWithConsent")}</span>
+          <span className="text-muted-foreground text-xs">
+            {t("exportWithConsentDescription")}
+          </span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

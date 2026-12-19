@@ -1,5 +1,6 @@
 import type { Row } from "@tanstack/react-table";
 import { createColumnHelper } from "@tanstack/react-table";
+import { format } from "date-fns";
 import type { useTranslations as UseTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -134,6 +135,28 @@ function getBaseColumns(t: TableTranslator) {
   ];
 }
 
+/** Separate function from `getBaseColumns` so that its added last */
+function getGdprConsentColumn(t: TableTranslator) {
+  return columnHelper.accessor("gdprConsentAt", {
+    size: 160,
+    minSize: 120,
+    maxSize: 240,
+    meta: { name: t("columnGdprConsentTitle") },
+    sortingFn: "alphanumeric",
+    header: (info) => (
+      <SortHeader info={info} name={t("columnGdprConsentTitle")} />
+    ),
+    cell: (info) => {
+      const consentAt = info.getValue();
+      return consentAt == null ? (
+        <span className="text-muted-foreground">{t("noGdprConsent")}</span>
+      ) : (
+        format(new Date(consentAt), "dd.MM.yyyy HH:mm")
+      );
+    },
+  });
+}
+
 export function createColumns(
   attributes: Attribute[],
   blocks: (Block | null)[],
@@ -223,5 +246,10 @@ export function createColumns(
     enableResizing: false,
   });
 
-  return [...getBaseColumns(t), ...attributeColumns, editColumn];
+  return [
+    ...getBaseColumns(t),
+    ...attributeColumns,
+    getGdprConsentColumn(t),
+    editColumn,
+  ];
 }

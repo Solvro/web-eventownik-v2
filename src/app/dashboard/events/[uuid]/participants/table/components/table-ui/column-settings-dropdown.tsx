@@ -91,14 +91,18 @@ export function ColumnSettingsDropdown({
 
   const columns = table.getAllColumns().filter((column) => column.getCanHide());
 
-  const columnOrder = table.getState().columnOrder;
+  // The saved order can miss columns added later (e.g. new attributes), so keep
+  // those after the saved ones, the same way the table renders them
+  const allColumnIds = table.getAllLeafColumns().map((col) => col.id);
+  const savedOrder = table.getState().columnOrder;
+  const columnOrder = [
+    ...savedOrder.filter((id) => allColumnIds.includes(id)),
+    ...allColumnIds.filter((id) => !savedOrder.includes(id)),
+  ];
 
-  const orderedColumns =
-    columnOrder.length > 0
-      ? columns.toSorted(
-          (a, b) => columnOrder.indexOf(a.id) - columnOrder.indexOf(b.id),
-        )
-      : columns;
+  const orderedColumns = columns.toSorted(
+    (a, b) => columnOrder.indexOf(a.id) - columnOrder.indexOf(b.id),
+  );
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -106,13 +110,10 @@ export function ColumnSettingsDropdown({
       return;
     }
 
-    const allColumnIds = table.getAllLeafColumns().map((col) => col.id);
-    const currentOrder = columnOrder.length > 0 ? columnOrder : allColumnIds;
+    const oldIndex = columnOrder.indexOf(active.id as string);
+    const newIndex = columnOrder.indexOf(over.id as string);
 
-    const oldIndex = currentOrder.indexOf(active.id as string);
-    const newIndex = currentOrder.indexOf(over.id as string);
-
-    table.setColumnOrder(arrayMove(currentOrder, oldIndex, newIndex));
+    table.setColumnOrder(arrayMove(columnOrder, oldIndex, newIndex));
   }
 
   return (

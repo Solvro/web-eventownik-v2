@@ -5,9 +5,9 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { Ban, Loader2, UserPlus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import type { FieldErrors } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -136,12 +136,6 @@ export interface CompanionsConfig {
   placesLeft: number | null;
 }
 
-export interface ConsentConfig {
-  /** The event has terms (a policy link) that must be accepted */
-  requireTerms: boolean;
-  termsUrl?: string;
-}
-
 export interface FormFile {
   attributeUuid: string;
   /** The same object as long as the file isn't changed, also when the form is submitted again */
@@ -158,18 +152,12 @@ export interface CompanionFormSubmission {
   files: FormFile[];
 }
 
-export interface ParticipantFormSubmitExtras {
-  gdprConsent?: boolean;
-  termsAccepted?: boolean;
-  companions?: CompanionFormSubmission[];
-}
-
 interface ParticipantFormProps {
   formDefinitions: FormDefinition[];
   onSubmit: (
     values: Record<string, unknown>,
     files: FormFile[],
-    extras?: ParticipantFormSubmitExtras,
+    companions: CompanionFormSubmission[],
   ) => Promise<{
     success: boolean;
     isEmailTaken?: boolean;
@@ -182,22 +170,27 @@ interface ParticipantFormProps {
    * On later forms (edit mode) the participant's existing companions from `userData` are shown.
    */
   companions?: CompanionsConfig;
-  /** Registration only: asks for the GDPR consent (and terms acceptance) */
-  consent?: ConsentConfig;
+  includeGdpr?: boolean;
+  includeTerms?: boolean;
   userData?: PublicParticipant;
   eventBlocks?: Block[];
   editMode?: boolean;
+  eventSlug?: string;
+  termsLink?: string | null;
 }
 
 export function ParticipantForm({
   formDefinitions,
   onSubmit,
   includeEmail = false,
+  includeGdpr = false,
+  includeTerms = false,
   userData,
   eventBlocks = [],
   editMode = false,
   companions,
-  consent,
+  eventSlug = "",
+  termsLink,
 }: ParticipantFormProps) {
   const t = useTranslations("Form");
   const tEventDetails = useTranslations("EventDetails");
@@ -263,16 +256,6 @@ export function ParticipantForm({
   const formSchema = z.object({
     ...(includeEmail && { email: z.string().email(t("invalidEmail")) }),
     ...getSchemaObjectForPublicAttributes(formDefinitions),
-    ...(consent != null && {
-      gdprConsent: z.literal(true, {
-        errorMap: () => ({ message: t("gdprConsentRequired") }),
-      }),
-      ...(consent.requireTerms && {
-        termsAccepted: z.literal(true, {
-          errorMap: () => ({ message: t("termsRequired") }),
-        }),
-      }),
-    }),
     ...Object.fromEntries(
       companionForms.flatMap((companionForm) => [
         ...(companionForm.emailField === undefined
@@ -283,6 +266,20 @@ export function ParticipantForm({
         ),
       ]),
     ),
+    ...(includeGdpr && {
+      gdprConsent: z.literal<boolean>(true, {
+        errorMap: () => ({
+          message: t("gdprRequired"),
+        }),
+      }),
+    }),
+    ...(includeTerms && {
+      termsAccepted: z.literal<boolean>(true, {
+        errorMap: () => ({
+          message: t("termsRequired"),
+        }),
+      }),
+    }),
   });
 
   // The schema changes when companions are added or removed, so the resolver reads the latest one
@@ -294,7 +291,6 @@ export function ParticipantForm({
       zodResolver(formSchemaRef.current)(values, context, options),
     defaultValues: {
       ...(includeEmail && { email: userData?.email ?? "" }),
-      ...(consent != null && { gdprConsent: false, termsAccepted: false }),
       ...(userData != null && storedAttributeValues(userData)),
       ...Object.fromEntries(
         existingCompanions.flatMap((companion) =>
@@ -306,6 +302,8 @@ export function ParticipantForm({
           ),
         ),
       ),
+      ...(includeGdpr && { gdprConsent: false }),
+      ...(includeTerms && { termsAccepted: false }),
     },
   });
 
@@ -412,11 +410,7 @@ export function ParticipantForm({
   function splitSubmission(values: Record<string, unknown>) {
     const ownValues: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(values)) {
-      if (
-        !name.startsWith(COMPANION_FIELD_PREFIX) &&
-        name !== "gdprConsent" &&
-        name !== "termsAccepted"
-      ) {
+      if (!name.startsWith(COMPANION_FIELD_PREFIX)) {
         ownValues[name] = value;
       }
     }
@@ -524,17 +518,7 @@ export function ParticipantForm({
       const result = await onSubmit(
         { ...ownValues, "cf-turnstile-response": token },
         ownFiles,
-        consent == null && companionSubmissions.length === 0
-          ? undefined
-          : {
-              ...(consent != null && {
-                gdprConsent: values.gdprConsent === true,
-                termsAccepted: values.termsAccepted === true,
-              }),
-              ...(companionSubmissions.length > 0 && {
-                companions: companionSubmissions,
-              }),
-            },
+        companionSubmissions,
       );
       if (result.success) {
         setFiles([]);
@@ -800,12 +784,11 @@ export function ParticipantForm({
           control={form.control}
           name={formDefinition.attribute.uuid}
           render={({ field }) => (
-            <FormItem>
-              <div
+            <>
+              <FormItem
                 className={cn(
                   formDefinition.attribute.type === "checkbox" &&
                     "flex flex-row-reverse items-start justify-end space-y-0",
-                  "w-full",
                 )}
               >
                 <FormLabel htmlFor={formDefinition.attribute.uuid}>
@@ -861,7 +844,7 @@ export function ParticipantForm({
                     />
                   )}
                 </FormControl>
-              </div>
+              </FormItem>
               <FormMessage className="text-sm text-red-500">
                 {translateOrFallback(
                   t,
@@ -874,53 +857,18 @@ export function ParticipantForm({
                   },
                 )}
               </FormMessage>
-            </FormItem>
+            </>
           )}
         />
       );
     });
   }
 
-  function renderConsentField(
-    name: "gdprConsent" | "termsAccepted",
-    label: ReactNode,
-  ) {
-    return (
-      <FormField
-        control={form.control}
-        name={name}
-        render={({ field }) => (
-          <FormItem>
-            <div className="flex flex-row items-start gap-2">
-              <FormControl>
-                <Checkbox
-                  id={name}
-                  checked={field.value === true}
-                  disabled={form.formState.isSubmitting}
-                  onCheckedChange={(checked) => {
-                    field.onChange(checked === true);
-                  }}
-                  className="mt-0.5"
-                />
-              </FormControl>
-              <FormLabel htmlFor={name} className="leading-snug font-normal">
-                {label} <span className="text-red-500">*</span>
-              </FormLabel>
-            </div>
-            <FormMessage className="text-sm text-red-500">
-              {getFieldErrorMessage(form.formState.errors, name)}
-            </FormMessage>
-          </FormItem>
-        )}
-      />
-    );
-  }
-
   return (
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleFormSubmit)}
-        className="w-full max-w-sm space-y-4"
+        className="w-full max-w-md space-y-4"
       >
         {includeEmail ? renderEmailField("email", t("emailPlaceholder")) : null}
 
@@ -1045,31 +993,99 @@ export function ParticipantForm({
           </div>
         ) : null}
 
-        {consent == null ? null : (
-          <div className="space-y-3">
-            {renderConsentField("gdprConsent", t("gdprConsentLabel"))}
-            {consent.requireTerms
-              ? renderConsentField(
-                  "termsAccepted",
-                  consent.termsUrl == null ? (
-                    t("termsLabel")
-                  ) : (
-                    <>
-                      {t("termsLabelPrefix")}{" "}
-                      <a
-                        href={consent.termsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="underline"
-                      >
-                        {t("termsLinkText")}
-                      </a>
-                    </>
-                  ),
-                )
-              : null}
-          </div>
-        )}
+        {includeGdpr ? (
+          <FormField
+            control={form.control}
+            name="gdprConsent"
+            render={({ field }) => (
+              <>
+                <FormItem className="flex flex-row-reverse items-start justify-end space-y-0">
+                  <FormLabel htmlFor="gdprConsent">
+                    {t.rich("gdprNotice", {
+                      infoLink: (chunks) => (
+                        <Link
+                          href={`/${eventSlug}/rodo`}
+                          className="text-(--event-primary-color)/90"
+                          target="_blank"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}{" "}
+                    <Tooltip>
+                      <TooltipTrigger type="button">
+                        <span className="grow text-red-500">*</span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-(--radix-tooltip-content-available-width) text-wrap">
+                        {t("gdprIsRequiredTooltip")}
+                      </TooltipContent>
+                    </Tooltip>
+                  </FormLabel>
+                  <FormControl>
+                    <Checkbox
+                      id={"gdprConsent"}
+                      checked={field.value === "true" || field.value === true}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                      }}
+                      className="mr-2"
+                    />
+                  </FormControl>
+                </FormItem>
+                <FormMessage className="text-sm text-red-500">
+                  {getFieldErrorMessage(form.formState.errors, "gdprConsent")}
+                </FormMessage>
+              </>
+            )}
+          />
+        ) : null}
+
+        {includeTerms ? (
+          <FormField
+            control={form.control}
+            name="termsAccepted"
+            render={({ field }) => (
+              <>
+                <FormItem className="flex flex-row-reverse items-start justify-end space-y-0">
+                  <FormLabel htmlFor="termsAccepted">
+                    {t.rich("termsNotice", {
+                      termsLink: (chunks) => (
+                        <Link
+                          href={termsLink ?? ""}
+                          className="text-(--event-primary-color)/90"
+                          target="_blank"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}{" "}
+                    <Tooltip>
+                      <TooltipTrigger type="button">
+                        <span className="grow text-red-500">*</span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-(--radix-tooltip-content-available-width) text-wrap">
+                        {t("termsIsRequiredTooltip")}
+                      </TooltipContent>
+                    </Tooltip>
+                  </FormLabel>
+                  <FormControl>
+                    <Checkbox
+                      id={"termsAccepted"}
+                      checked={field.value === "true" || field.value === true}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                      }}
+                      className="mr-2"
+                    />
+                  </FormControl>
+                </FormItem>
+                <FormMessage className="text-sm text-red-500">
+                  {getFieldErrorMessage(form.formState.errors, "termsAccepted")}
+                </FormMessage>
+              </>
+            )}
+          />
+        ) : null}
 
         {form.formState.errors.root?.message != null && (
           <FormMessage className="text-center text-sm whitespace-break-spaces text-red-500">

@@ -34,10 +34,6 @@ interface SubmitFormOptions {
   /** Tokens of the uploaded files keyed by attribute UUID */
   fileTokens: Record<string, string>;
   participantSlug?: string;
-  /** Registration form only */
-  gdprConsent?: boolean;
-  /** Registration form only, when the event has terms */
-  termsAccepted?: boolean;
   /** New companions on the registration form, existing companions on later forms */
   companions?: CompanionSubmission[];
 }
@@ -119,6 +115,8 @@ function toAttributes(
   const {
     email: _email,
     "cf-turnstile-response": _turnstileToken,
+    gdprConsent: _gdprConsent,
+    termsAccepted: _termsAccepted,
     ...attributeValues
   } = values;
   const regularAttributes = Object.entries(attributeValues)
@@ -143,8 +141,6 @@ export async function submitParticipantForm({
   formUuid,
   fileTokens,
   participantSlug,
-  gdprConsent,
-  termsAccepted,
   companions = [],
 }: SubmitFormOptions): Promise<SubmitFormResult> {
   if (!isValidUuid(formUuid)) {
@@ -155,9 +151,9 @@ export async function submitParticipantForm({
     const payload = {
       email: values.email,
       "cf-turnstile-response": values["cf-turnstile-response"],
+      gdprConsent: values.gdprConsent,
+      termsAccepted: values.termsAccepted,
       ...(participantSlug != null && { participantId: participantSlug }),
-      ...(gdprConsent !== undefined && { gdprConsent }),
-      ...(termsAccepted !== undefined && { termsAccepted }),
       ...(companions.length > 0 && {
         companions: companions.map((companion) => ({
           ...(companion.email !== undefined && { email: companion.email }),

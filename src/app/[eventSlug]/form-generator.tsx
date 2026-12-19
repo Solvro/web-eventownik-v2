@@ -5,10 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getEventBlockAttributeBlocks } from "@/app/[eventSlug]/utils";
 import { ParticipantForm } from "@/components/participant-form";
 import type {
+  CompanionFormSubmission,
   CompanionsConfig,
-  ConsentConfig,
   FormFile,
-  ParticipantFormSubmitExtras,
 } from "@/components/participant-form";
 import type { EventDetailsKey } from "@/i18n/utils";
 import { FileUploadError, createFileUploader } from "@/lib/file-uploader";
@@ -25,9 +24,9 @@ export function FormGenerator({
   formUuid,
   eventSlug,
   userSlug,
+  termsLink,
   editMode,
   companions,
-  consent,
 }: {
   formDefinitions: FormDefinition[];
   userData?: PublicParticipant;
@@ -35,9 +34,9 @@ export function FormGenerator({
   formUuid: string;
   eventSlug: string;
   userSlug?: string;
+  termsLink?: string | null;
   editMode: boolean;
   companions?: CompanionsConfig;
-  consent?: ConsentConfig;
 }) {
   const [eventBlocks, setEventBlocks] = useState(originalEventBlocks);
   const currentBlocksRef = useRef<Block[]>(originalEventBlocks);
@@ -102,10 +101,7 @@ export function FormGenerator({
   async function handleSubmit(
     values: Record<string, unknown>,
     files: FormFile[],
-    {
-      companions: submittedCompanions,
-      ...extras
-    }: ParticipantFormSubmitExtras = {},
+    submittedCompanions: CompanionFormSubmission[],
   ) {
     try {
       const fileTokens = await uploadFiles(files);
@@ -113,7 +109,7 @@ export function FormGenerator({
       for (const {
         files: companionFiles,
         ...companion
-      } of submittedCompanions ?? []) {
+      } of submittedCompanions) {
         companionSubmissions.push({
           ...companion,
           fileTokens: await uploadFiles(companionFiles),
@@ -127,7 +123,6 @@ export function FormGenerator({
         participantSlug: userSlug,
         fileTokens,
         companions: companionSubmissions,
-        ...extras,
       });
       if (!result.success && result.error === undefined) {
         // No response, so the submission may have been saved and used the files
@@ -154,7 +149,10 @@ export function FormGenerator({
       editMode={editMode}
       includeEmail={!editMode}
       companions={companions}
-      consent={consent}
+      includeGdpr={!editMode}
+      includeTerms={!editMode && termsLink != null}
+      eventSlug={eventSlug}
+      termsLink={termsLink}
     />
   );
 }

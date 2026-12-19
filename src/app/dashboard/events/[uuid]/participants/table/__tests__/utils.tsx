@@ -14,6 +14,7 @@ import { Providers } from "./providers";
 
 // Stable reference - a new array on each render would recreate columns and remount cells
 const BLOCKS: never[] = [];
+const EVENT_UUID = "11111111-1111-4111-8111-111111111111";
 
 function TableWrapper({
   participants,
@@ -29,13 +30,13 @@ function TableWrapper({
     setData,
     deleteManyParticipants,
     isLoading: isQuerying,
-  } = useParticipantsData("100", participants);
+  } = useParticipantsData(EVENT_UUID, participants);
 
   const { table, globalFilter } = useParticipantsTable({
     data,
     attributes,
     blocks: BLOCKS,
-    eventUuid: "100",
+    eventUuid: EVENT_UUID,
     onUpdateData: (rowIndex: number, value: FlattenedParticipant) => {
       setData((prev) =>
         prev.map((row, index) => (index === rowIndex ? value : row)),
@@ -47,7 +48,7 @@ function TableWrapper({
     <>
       <TableMenu
         table={table}
-        eventUuid="100"
+        eventUuid={EVENT_UUID}
         globalFilter={globalFilter}
         isQuerying={isQuerying}
         emails={emails}

@@ -26,6 +26,10 @@ export interface Participant {
   companionOf?: ParticipantReference | null;
   /** Companions registered together with this participant */
   companions?: ParticipantReference[];
+  /** Whether GDPR consent was recorded (given when registering through the form) */
+  gdprConsent?: boolean;
+  /** ISO date of the GDPR consent, null when none was recorded */
+  gdprConsentAt?: string | null;
 }
 
 export interface ParticipantReference {
