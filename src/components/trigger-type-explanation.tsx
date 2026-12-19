@@ -1,10 +1,10 @@
 import { Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { EMAIL_TRIGGERS } from "@/lib/emails";
+import { ALL_EMAIL_TRIGGERS } from "@/lib/emails";
 
 export function TriggerTypeExplanation({ trigger }: { trigger: string }) {
-  const target = EMAIL_TRIGGERS.find((t) => t.value === trigger);
+  const target = ALL_EMAIL_TRIGGERS.find((t) => t.value === trigger);
   const t = useTranslations();
 
   if (target === undefined) {

@@ -28,6 +28,9 @@ import { translateOrFallback } from "@/i18n/utils";
 import { combineDateAndTime } from "@/lib/event-form-utils";
 import { cn } from "@/lib/utils";
 
+/** The same limit as in the backend */
+const MAX_COMPANIONS = 20;
+
 export const EventFormGeneralInfoSchema = z
   .object({
     name: z.string().nonempty({ message: "nameRequired" }),
@@ -39,7 +42,21 @@ export const EventFormGeneralInfoSchema = z
     openCondition: z.enum(["MANUAL", "ON_DATE"]),
     isFirstForm: z.boolean().default(false),
     isOpen: z.boolean().default(true),
+    allowCompanions: z.boolean().default(false),
+    maxCompanions: z.coerce
+      .number({ invalid_type_error: "maxCompanionsInvalid" })
+      .default(1),
   })
+  // Checked only when the field is visible, otherwise its error would silently block the form
+  .refine(
+    ({ isFirstForm, allowCompanions, maxCompanions }) =>
+      !isFirstForm ||
+      !allowCompanions ||
+      (Number.isInteger(maxCompanions) &&
+        maxCompanions >= 1 &&
+        maxCompanions <= MAX_COMPANIONS),
+    { path: ["maxCompanions"], message: "maxCompanionsInvalid" },
+  )
   .refine(
     ({ isFirstForm, description }) =>
       isFirstForm || description.trim() !== "<p></p>",
@@ -214,6 +231,56 @@ export function GeneralInfoForm({ className }: GeneralInfoFormProps) {
           </FormItem>
         )}
       />
+
+      {watch("isFirstForm") ? (
+        <FormField
+          name="allowCompanions"
+          control={control}
+          render={({ field }) => (
+            <FormItem className="flex w-fit flex-col">
+              <FormLabel>{t("allowCompanions")}</FormLabel>
+              <FormDescription>{t("allowCompanionsDescr")}</FormDescription>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  className="m-0"
+                  disabled={formState.isSubmitting ? true : undefined}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+      ) : null}
+
+      {watch("isFirstForm") && watch("allowCompanions") ? (
+        <FormField
+          name="maxCompanions"
+          control={control}
+          render={({ field }) => (
+            <FormItem className="flex w-fit flex-col">
+              <FormLabel>{t("maxCompanions")}</FormLabel>
+              <FormDescription>{t("maxCompanionsDescr")}</FormDescription>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={1}
+                  max={MAX_COMPANIONS}
+                  className="w-32"
+                  disabled={formState.isSubmitting ? true : undefined}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage className="text-sm text-red-500">
+                {translateOrFallback(
+                  t,
+                  formState.errors.maxCompanions?.message,
+                )}
+              </FormMessage>
+            </FormItem>
+          )}
+        />
+      ) : null}
 
       <FormField
         control={control}
