@@ -502,7 +502,6 @@
     "templateSaved": "Zapisano zmiany w szablonie",
     "templateSaveFailed": "Nie udało się zapisać zmian w szablonie!",
     "explanation": "Wyjaśnienie",
-    "attributeChangedTriggerConfig": "Mail wysyła się, gdy atrybut „{attribute}” zmieni się na: {value, select, true {zaznaczony} false {odznaczony} other {{value}}}. Tego warunku nie można jeszcze zmienić w panelu.",
     "triggerNoAdditionalConfiguration": "Ten wyzwalacz nie wymaga dodatkowej konfiguracji",
     "form": "Formularz",
     "selectForm": "Wybierz formularz",
@@ -639,7 +638,7 @@
     "blockDataFetchFailed": "Nie udało się pobrać danych o tym bloku lub o twoich atrybutach",
     "fileUploadRequired": "To pole wymaga wgrania pliku",
     "drawingRequired": "To pole wymaga narysowania czegoś",
-    "blockNotEnoughPlaces": "Przy „{block}” zostało miejsc: {free}, a wybrano go dla {count} osób",
+    "blockNotEnoughPlaces": "Przy ''{block}'' zostało miejsc: {free}, a wybrano go dla {count, plural, one {# osoby} other {# osób}}",
     "fieldRequired": "Pole {name} nie może być puste",
     "fieldMinSelect": "Wybierz przynajmniej jedną opcję dla pola {name}",
     "fieldMaxSelect": "Wybrano zbyt wiele opcji dla pola {name}",
@@ -658,7 +657,7 @@
     "companionsLimitReached": "Osiągnięto limit osób towarzyszących ({count}).",
     "companionsNoPlacesLeft": "Brak wolnych miejsc dla kolejnych osób.",
     "sameBlocksForGroup": "Ten sam wybór dla całej grupy ({attributes})",
-    "sameBlocksForGroupDescription": "Wybierasz raz, a wybór zapisze się dla Ciebie i {count, plural, one {Twojej osoby towarzyszącej} other {Twoich # osób towarzyszących}}. Odznacz, żeby wybrać osobno dla każdej osoby."
+    "sameBlocksForGroupDescription": "Twój wybór zapisze się dla Ciebie i {count, plural, one {Twojej osoby towarzyszącej} other {Twoich # osób towarzyszących}}. Odznacz, żeby wybrać osobno dla każdej osoby."
   },
   "Homepage": {
     "HighlightedEvents": {
@@ -760,7 +759,7 @@
     "formsAndReservations": "Formularze i zapisy na miejsca",
     "formsAndReservationsDescr": "Tworzenie formularzy z wybranymi atrybutami, generowanie linków rejestracyjnych i automatyczne udostępnianie formularzy II etapu — w tym zapisy na miejsca aktualizowane w czasie rzeczywistym.",
     "registrationManagement": "Zarządzanie zapisami",
-    "registrationManagementDescr": "Ustaw w jaki sposób będą pokazywać się osoby zapisane na poszczególne miejsca — anonimowo, imię i nazwisko, a może nawet inny atrybut.",
+    "registrationManagementDescr": "Ustaw w jaki sposób będą pokazywać się osoby zapisane na poszczególne miejsca\u00A0— anonimowo, imię i nazwisko, a może nawet inny atrybut.",
     "openMenu": "Otwórz menu",
     "closeMenu": "Zamknij menu",
     "alertLink": "Link w alercie",

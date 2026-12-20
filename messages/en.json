@@ -503,7 +503,6 @@
     "templateSaved": "Template changes have been saved",
     "templateSaveFailed": "Failed to save template changes!",
     "explanation": "Explanation",
-    "attributeChangedTriggerConfig": "The email is sent when the “{attribute}” attribute changes to: {value, select, true {checked} false {unchecked} other {{value}}}. This condition can't be changed in the dashboard yet.",
     "triggerNoAdditionalConfiguration": "This trigger does not require additional configuration",
     "form": "Form",
     "selectForm": "Select a form",
@@ -640,7 +639,7 @@
     "blockDataFetchFailed": "Failed to fetch data about this block or your attributes",
     "fileUploadRequired": "Please upload a file",
     "drawingRequired": "Please draw something",
-    "blockNotEnoughPlaces": "“{block}” has {free} places left, but it was chosen for {count} people",
+    "blockNotEnoughPlaces": "''{block}'' has {free} places left, but it was chosen for {count, plural, one {# person} other {# people}}",
     "fieldRequired": "Field {name} cannot be empty",
     "fieldMinSelect": "Select at least one option for field {name}",
     "fieldMaxSelect": "Selected too many options for field {name}",
@@ -659,7 +658,7 @@
     "companionsLimitReached": "Companion limit reached ({count}).",
     "companionsNoPlacesLeft": "No places left for more people.",
     "sameBlocksForGroup": "Same choice for the whole group ({attributes})",
-    "sameBlocksForGroupDescription": "Choose once and it will be saved for you and {count, plural, one {your companion} other {your # companions}}. Untick to choose for each person separately."
+    "sameBlocksForGroupDescription": "Your choice will be saved for you and {count, plural, one {your companion} other {your # companions}}. Untick to choose for each person separately."
   },
   "Homepage": {
     "HighlightedEvents": {
@@ -761,7 +760,7 @@
     "formsAndReservations": "Forms and event registration",
     "formsAndReservationsDescr": "Create forms with selected attributes, generate registration links, and automatically share second-stage forms — including real-time registration updates.",
     "registrationManagement": "Registration management",
-    "registrationManagementDescr": "Choose how registered participants are displayed — anonymously, by full name, or using a custom attribute.",
+    "registrationManagementDescr": "Choose how registered participants are displayed\u00A0— anonymously, by full name, or using a custom attribute.",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "alertLink": "Alert link",

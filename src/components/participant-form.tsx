@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { translateOrFallback } from "@/i18n/utils";
+import { findOverfilledBlocks } from "@/lib/group-blocks";
 import {
   cn,
   getSchemaObjectForPublicAttributes,
@@ -333,6 +334,19 @@ export function ParticipantForm({
         .map((definition) => definition.attribute.uuid),
     [sortedFormDefinitions],
   );
+  /** Blocks the group already has places in. They stay selectable when full, e.g. to swap places */
+  const groupBlockUuids = useMemo(
+    () =>
+      (userData == null ? [] : [userData, ...existingCompanions]).flatMap(
+        (participant) =>
+          participant.attributes
+            .filter((attribute) =>
+              blockFieldNames.includes(attribute.attributeUuid),
+            )
+            .flatMap((attribute) => toBlockUuids(attribute.value)),
+      ),
+    [blockFieldNames, existingCompanions, userData],
+  );
   const canPickBlocksForGroup =
     blockFieldNames.length > 0 && companionForms.length > 0;
   const [sameBlocksForGroup, setSameBlocksForGroup] = useState(() =>
@@ -389,6 +403,8 @@ export function ParticipantForm({
   function addCompanion() {
     const companionId = nextCompanionId.current;
     nextCompanionId.current += 1;
+    // Without a value, the untranslated default "Required" error shows for an empty email
+    form.setValue(companionFieldName(String(companionId), "email"), "");
     setCompanionIds((previous) => [...previous, companionId]);
   }
 
@@ -627,53 +643,44 @@ export function ParticipantForm({
       .filter((definition) => definition.attribute.type === "block")
       .map((definition) => definition.attribute.uuid);
 
-    // People joining each block in this submission (the ones already in it keep their place)
-    const joiningFields = new Map<string, string[]>();
-    for (const fieldName of blockFields) {
-      const stored = toBlockUuids(getUserAttribute(fieldName)?.value);
-      for (const blockUuid of toBlockUuids(values[fieldName])) {
-        if (!stored.includes(blockUuid)) {
-          joiningFields.set(blockUuid, [
-            ...(joiningFields.get(blockUuid) ?? []),
-            fieldName,
-          ]);
-        }
-      }
-    }
+    const overfilledBlocks = findOverfilledBlocks(
+      blockFields.map((fieldName) => ({
+        fieldName,
+        stored: toBlockUuids(getUserAttribute(fieldName)?.value),
+        chosen: toBlockUuids(values[fieldName]),
+      })),
+      (blockUuid) => {
+        const block = findBlock(eventBlocks, blockUuid);
+        return block === undefined
+          ? undefined
+          : {
+              capacity: block.capacity,
+              count: block.blockParticipantCount ?? 0,
+            };
+      },
+    );
 
-    let isValid = true;
-    for (const [blockUuid, fieldNames] of joiningFields) {
-      const block = findBlock(eventBlocks, blockUuid);
-      if (block?.capacity == null) {
-        continue;
-      }
-      const free = Math.max(
-        block.capacity - (block.blockParticipantCount ?? 0),
-        0,
-      );
-      if (fieldNames.length > free) {
-        isValid = false;
-        // With a shared choice the companions' block fields are hidden, so the error goes to the
-        // participant's field instead
-        const errorFields = isPickingBlocksForGroup
-          ? [
-              ...new Set(
-                fieldNames.map((fieldName) => toAttributeUuid(fieldName)),
-              ),
-            ]
-          : fieldNames;
-        for (const fieldName of errorFields) {
-          form.setError(fieldName, {
-            message: t("blockNotEnoughPlaces", {
-              block: block.name,
-              free,
-              count: fieldNames.length,
-            }),
-          });
-        }
+    for (const { blockUuid, free, fieldNames } of overfilledBlocks) {
+      // With a shared choice the companions' block fields are hidden, so the error goes to the
+      // participant's field instead
+      const errorFields = isPickingBlocksForGroup
+        ? [
+            ...new Set(
+              fieldNames.map((fieldName) => toAttributeUuid(fieldName)),
+            ),
+          ]
+        : fieldNames;
+      for (const fieldName of errorFields) {
+        form.setError(fieldName, {
+          message: t("blockNotEnoughPlaces", {
+            block: findBlock(eventBlocks, blockUuid)?.name ?? "",
+            free,
+            count: fieldNames.length,
+          }),
+        });
       }
     }
-    return isValid;
+    return overfilledBlocks.length === 0;
   }
 
   /**
@@ -841,6 +848,7 @@ export function ParticipantForm({
                       )}
                       field={field}
                       shouldCheckUserData={editMode}
+                      groupBlockUuids={groupBlockUuids}
                     />
                   )}
                 </FormControl>
@@ -945,7 +953,7 @@ export function ParticipantForm({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    disabled={form.formState.isSubmitting}
+                    disabled={form.formState.isSubmitting || isAwaitingCaptcha}
                     onClick={() => {
                       removeCompanion(Number(companionForm.key));
                     }}
@@ -972,7 +980,11 @@ export function ParticipantForm({
               type="button"
               variant="outline"
               className="w-full"
-              disabled={!canAddCompanion || form.formState.isSubmitting}
+              disabled={
+                !canAddCompanion ||
+                form.formState.isSubmitting ||
+                isAwaitingCaptcha
+              }
               onClick={addCompanion}
             >
               <UserPlus /> {t("addCompanion")}

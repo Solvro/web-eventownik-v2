@@ -30,11 +30,7 @@ import { UnsavedChangesAlert } from "@/components/unsaved-changes-alert";
 import { useToast } from "@/hooks/use-toast";
 import { useUnsavedForm } from "@/hooks/use-unsaved";
 import { translateOrFallback } from "@/i18n/utils";
-import {
-  ALL_EMAIL_TRIGGERS,
-  ATTRIBUTE_CHANGED_TRIGGER,
-  EMAIL_TRIGGERS,
-} from "@/lib/emails";
+import { EMAIL_TRIGGERS } from "@/lib/emails";
 import {
   getAttributeTags,
   getFormTags,
@@ -52,7 +48,7 @@ import { updateEventEmail } from "../actions";
 const EventEmailEditFormSchema = z
   .object({
     trigger: z.enum(
-      ALL_EMAIL_TRIGGERS.map((t) => t.value) as [string, ...string[]],
+      EMAIL_TRIGGERS.map((t) => t.value) as [string, ...string[]],
     ),
     triggerValue: z.string().optional(),
     triggerValue2: z.string().optional(),
@@ -66,6 +62,14 @@ const EventEmailEditFormSchema = z
       if (data.trigger === "FORM_FILLED") {
         return data.triggerValue !== undefined && data.triggerValue !== "";
       }
+      // NOTE: Commented out because this trigger is not yet implemented on the backend.
+      // Uncomment when the backend supports this feature.
+      // if (data.trigger === "ATTRIBUTE_CHANGED") {
+      //   return (
+      //     (data.triggerValue !== undefined && data.triggerValue !== "") ||
+      //     (data.triggerValue2 !== undefined && data.triggerValue2 !== "")
+      //   );
+      // }
       return true;
     },
     {
@@ -77,19 +81,19 @@ const EventEmailEditFormSchema = z
 type EventEmailEditFormErrors = "subjectRequired" | "bodyRequired";
 
 function TriggerConfigurationInputs({
-  eventAttributes,
+  // NOTE: eventAttributes is prefixed with underscore because the attribute_changed trigger
+  // which uses it is not yet implemented on the backend. Rename back when the backend supports this feature.
+  eventAttributes: _eventAttributes,
   eventForms,
   trigger,
-  triggerConfig,
   form,
 }: {
   eventAttributes: Attribute[];
   eventForms: EventForm[];
   trigger: string;
-  triggerConfig: SingleEventEmail["triggerConfig"];
   form: ReturnType<typeof useForm<z.infer<typeof EventEmailEditFormSchema>>>;
 }) {
-  const target = ALL_EMAIL_TRIGGERS.find((t) => t.value === trigger);
+  const target = EMAIL_TRIGGERS.find((t) => t.value === trigger);
   const t = useTranslations("EventDetails");
 
   if (target === undefined) {
@@ -103,24 +107,6 @@ function TriggerConfigurationInputs({
       return (
         <p className="text-muted-foreground my-2 text-sm">
           {t("triggerNoAdditionalConfiguration")}
-        </p>
-      );
-    }
-    case "ATTRIBUTE_CHANGED": {
-      // Read-only: the stored configuration is kept when the template is saved
-      const attribute = eventAttributes.find(
-        ({ uuid }) => uuid === triggerConfig?.attributeUuid,
-      );
-      const expectedValue = triggerConfig?.expectedValue;
-      return (
-        <p className="text-muted-foreground my-2 text-sm">
-          {t("attributeChangedTriggerConfig", {
-            attribute: attribute?.name ?? "?",
-            value:
-              typeof expectedValue === "string"
-                ? expectedValue
-                : JSON.stringify(expectedValue ?? null),
-          })}
         </p>
       );
     }
@@ -239,11 +225,6 @@ function EventEmailEditForm({
   });
   const { toast } = useToast();
 
-  const availableTriggers =
-    emailToEdit.trigger === ATTRIBUTE_CHANGED_TRIGGER.value
-      ? ALL_EMAIL_TRIGGERS
-      : EMAIL_TRIGGERS;
-
   const { isGuardActive, onCancel, onConfirm } = useUnsavedForm(
     form.formState.isDirty,
   );
@@ -310,7 +291,7 @@ function EventEmailEditForm({
                     defaultValue={field.value}
                     className="flex w-50 max-w-full flex-col space-y-1"
                   >
-                    {availableTriggers.map((trigger) => (
+                    {EMAIL_TRIGGERS.map((trigger) => (
                       <FormItem
                         className="flex items-center space-y-0 space-x-3"
                         key={trigger.value}
@@ -346,7 +327,6 @@ function EventEmailEditForm({
           <div className="flex flex-col gap-8">
             <TriggerConfigurationInputs
               trigger={form.getValues("trigger")}
-              triggerConfig={emailToEdit.triggerConfig}
               eventAttributes={eventAttributes}
               eventForms={eventForms}
               form={form}
