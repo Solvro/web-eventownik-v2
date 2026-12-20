@@ -346,6 +346,7 @@ export async function duplicateEvent(eventUuid: string) {
         isEditable: form.isEditable,
         isFirstForm: form.uuid === event.registerFormUuid,
         openCondition: form.openCondition,
+        closeOnParticipantsLimit: form.closeOnParticipantsLimit,
         allowCompanions: form.allowCompanions,
         maxCompanions: form.maxCompanions,
         ...(form.order !== null && { order: form.order }),

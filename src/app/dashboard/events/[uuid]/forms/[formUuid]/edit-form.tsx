@@ -60,6 +60,7 @@ function EventFormEditForm({
       ),
       isFirstForm,
       isOpen: formToEdit.isOpen,
+      closeOnParticipantsLimit: formToEdit.closeOnParticipantsLimit,
       openCondition: formToEdit.openCondition,
       allowCompanions: formToEdit.allowCompanions,
       maxCompanions: formToEdit.maxCompanions,

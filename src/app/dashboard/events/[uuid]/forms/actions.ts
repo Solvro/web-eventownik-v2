@@ -61,6 +61,7 @@ export async function createEventForm(
       isFirstForm: form.isFirstForm,
       isOpen: form.isOpen,
       openCondition: form.openCondition,
+      closeOnParticipantsLimit: form.closeOnParticipantsLimit,
       ...getCompanionsPayload(form),
     }),
   });
@@ -128,6 +129,7 @@ export async function updateEventForm(
         isFirstForm: form.isFirstForm,
         isOpen: form.isOpen,
         openCondition: form.openCondition,
+        closeOnParticipantsLimit: form.closeOnParticipantsLimit,
         ...getCompanionsPayload(form),
       }),
     },

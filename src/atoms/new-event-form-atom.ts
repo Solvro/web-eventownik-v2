@@ -21,6 +21,7 @@ export const newEventFormAtom = atom<NewEventForm>({
   openCondition: "MANUAL",
   attributes: [],
   isOpen: true,
+  closeOnParticipantsLimit: true,
   allowCompanions: false,
   maxCompanions: 1,
 });

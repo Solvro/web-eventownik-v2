@@ -59,6 +59,7 @@ function getGeneralInfoValues(eventForm: NewEventForm): EventFormSchema {
     openCondition: eventForm.openCondition,
     isFirstForm: eventForm.isFirstForm,
     isOpen: eventForm.isOpen,
+    closeOnParticipantsLimit: eventForm.closeOnParticipantsLimit,
     allowCompanions: eventForm.allowCompanions,
     maxCompanions: eventForm.maxCompanions,
   };
