@@ -62,6 +62,8 @@ function getFieldErrorMessage(
 
 const COMPANION_FIELD_PREFIX = "companion-";
 const UUID_LENGTH = 36;
+/** Confirmation given for the companions. Only checked in the form, never submitted */
+const COMPANIONS_CONSENT_FIELD = "companionsConsent";
 
 /**
  * Companion fields live in the same form under prefixed names, e.g. `companion-2-<attributeUuid>`
@@ -248,6 +250,7 @@ export function ParticipantForm({
     ];
   }, [companionIds, existingCompanions, sortedFormDefinitions]);
 
+  const includeCompanionsConsent = companionsEnabled && companionIds.length > 0;
   const placesRequested = 1 + companionIds.length;
   const canAddCompanion =
     companionsEnabled &&
@@ -278,6 +281,13 @@ export function ParticipantForm({
       termsAccepted: z.literal<boolean>(true, {
         errorMap: () => ({
           message: t("termsRequired"),
+        }),
+      }),
+    }),
+    ...(includeCompanionsConsent && {
+      [COMPANIONS_CONSENT_FIELD]: z.literal<boolean>(true, {
+        errorMap: () => ({
+          message: t("companionsConsentRequired"),
         }),
       }),
     }),
@@ -405,6 +415,8 @@ export function ParticipantForm({
     nextCompanionId.current += 1;
     // Without a value, the untranslated default "Required" error shows for an empty email
     form.setValue(companionFieldName(String(companionId), "email"), "");
+    // A confirmation given earlier doesn't cover the new person
+    form.setValue(COMPANIONS_CONSENT_FIELD, false);
     setCompanionIds((previous) => [...previous, companionId]);
   }
 
@@ -426,7 +438,10 @@ export function ParticipantForm({
   function splitSubmission(values: Record<string, unknown>) {
     const ownValues: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(values)) {
-      if (!name.startsWith(COMPANION_FIELD_PREFIX)) {
+      if (
+        !name.startsWith(COMPANION_FIELD_PREFIX) &&
+        name !== COMPANIONS_CONSENT_FIELD
+      ) {
         ownValues[name] = value;
       }
     }
@@ -1093,6 +1108,70 @@ export function ParticipantForm({
                 </FormItem>
                 <FormMessage className="text-sm text-red-500">
                   {getFieldErrorMessage(form.formState.errors, "termsAccepted")}
+                </FormMessage>
+              </>
+            )}
+          />
+        ) : null}
+
+        {includeCompanionsConsent ? (
+          <FormField
+            control={form.control}
+            name={COMPANIONS_CONSENT_FIELD}
+            render={({ field }) => (
+              <>
+                <FormItem className="flex flex-row-reverse items-start justify-end space-y-0">
+                  <FormLabel htmlFor={COMPANIONS_CONSENT_FIELD}>
+                    {t.rich(
+                      includeTerms
+                        ? "companionsConsentNoticeWithTerms"
+                        : "companionsConsentNotice",
+                      {
+                        infoLink: (chunks) => (
+                          <Link
+                            href={`/${eventSlug}/rodo`}
+                            className="text-(--event-primary-color)/90"
+                            target="_blank"
+                          >
+                            {chunks}
+                          </Link>
+                        ),
+                        termsLink: (chunks) => (
+                          <Link
+                            href={termsLink ?? ""}
+                            className="text-(--event-primary-color)/90"
+                            target="_blank"
+                          >
+                            {chunks}
+                          </Link>
+                        ),
+                      },
+                    )}{" "}
+                    <Tooltip>
+                      <TooltipTrigger type="button">
+                        <span className="grow text-red-500">*</span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-(--radix-tooltip-content-available-width) text-wrap">
+                        {t("companionsConsentRequired")}
+                      </TooltipContent>
+                    </Tooltip>
+                  </FormLabel>
+                  <FormControl>
+                    <Checkbox
+                      id={COMPANIONS_CONSENT_FIELD}
+                      checked={field.value === true}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                      }}
+                      className="mr-2"
+                    />
+                  </FormControl>
+                </FormItem>
+                <FormMessage className="text-sm text-red-500">
+                  {getFieldErrorMessage(
+                    form.formState.errors,
+                    COMPANIONS_CONSENT_FIELD,
+                  )}
                 </FormMessage>
               </>
             )}
