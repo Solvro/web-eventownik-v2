@@ -346,6 +346,8 @@ export async function duplicateEvent(eventUuid: string) {
         isEditable: form.isEditable,
         isFirstForm: form.uuid === event.registerFormUuid,
         openCondition: form.openCondition,
+        allowCompanions: form.allowCompanions,
+        maxCompanions: form.maxCompanions,
         ...(form.order !== null && { order: form.order }),
         attributes: form.formDefinitions.flatMap((definition) => {
           const newAttributeUuid = attributeUuidMap.get(

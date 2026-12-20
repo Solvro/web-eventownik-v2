@@ -13,6 +13,10 @@ export interface EventForm {
   isOpen: boolean;
   openCondition: OpenCondition;
   order: number | null;
+  /** Registration form only: participants can register companions */
+  allowCompanions: boolean;
+  /** Maximum number of companions per registration */
+  maxCompanions: number;
   createdAt: string;
   updatedAt: string;
   formDefinitions: FormDefinition[];
@@ -31,6 +35,8 @@ export interface CreateEventFormDto {
   attributes: FormAttribute[];
   isFirstForm?: boolean;
   isOpen?: boolean;
+  allowCompanions?: boolean;
+  maxCompanions?: number;
 }
 
 export interface FormAttribute {
@@ -81,4 +87,6 @@ export interface CompleteEventForm {
   closeTime: string;
   openCondition: OpenCondition;
   attributes: FormAttribute[];
+  allowCompanions: boolean;
+  maxCompanions: number;
 }

@@ -127,6 +127,21 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
         eventSlug={eventSlug}
         termsLink={policyLink?.url}
         editMode={false}
+        companions={
+          publicForm.allowCompanions
+            ? {
+                maxCompanions: publicForm.maxCompanions,
+                placesLeft:
+                  event.participantsLimit === null
+                    ? null
+                    : Math.max(
+                        event.participantsLimit -
+                          (event.registeredParticipantCount ?? 0),
+                        0,
+                      ),
+              }
+            : undefined
+        }
       />
     </EventPageLayout>
   );
