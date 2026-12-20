@@ -221,7 +221,7 @@ export function AttributeItem({
             />
             <Button
               variant="outline"
-              className="disabled:bg-accent disabled:text-muted-foreground disabled:opacity-100"
+              className="gap-2"
               onClick={addOption}
               disabled={optionsInput.trim() === "" || formState.isSubmitting}
             >
@@ -249,6 +249,36 @@ export function AttributeItem({
               )}
             </DragDropProvider>
           </div>
+          {watch(`attributes.${index}.type`) === "multiSelect" && (
+            <div className="space-y-2">
+              <Label htmlFor={`maxSelections-${index.toString()}`}>
+                {t("maxSelectedOptions")}
+              </Label>
+              <Input
+                id={`maxSelections-${index.toString()}`}
+                defaultValue={attribute.config.maxSelections ?? ""}
+                onChange={(event_) => {
+                  const value = event_.target.value;
+                  const maxSelections = Number.parseInt(value, 10);
+                  setValue(
+                    `attributes.${index}.config.maxSelections`,
+                    value === "" || Number.isNaN(maxSelections)
+                      ? undefined
+                      : Math.max(maxSelections, 1),
+                  );
+                }}
+                placeholder={t("example3")}
+                onBlur={() => {
+                  onUpdateItem?.(index, getValues(`attributes.${index}`));
+                }}
+                type="number"
+                min={1}
+              />
+              <p className="text-muted-foreground text-sm">
+                {t("leaveEmptyForUnlimitedSelections")}
+              </p>
+            </div>
+          )}
         </div>
       )}
 

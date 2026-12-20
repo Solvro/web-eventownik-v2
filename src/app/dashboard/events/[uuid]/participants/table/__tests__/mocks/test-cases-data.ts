@@ -13,7 +13,7 @@ interface RawParticipantAttribute {
   uuid: string;
   name: string;
   slug: string;
-  value: string | number | boolean;
+  value: string | string[] | number | boolean;
 }
 
 interface RawParticipant {
@@ -374,7 +374,7 @@ export const multiselectCaseData: TestCaseData = {
           uuid: skillsAttributeUuid,
           name: "Skills",
           slug: "skills",
-          value: "Rust,Go",
+          value: ["Rust, Advanced", "Go"],
         },
       ],
     },
@@ -389,7 +389,7 @@ export const multiselectCaseData: TestCaseData = {
           uuid: skillsAttributeUuid,
           name: "Skills",
           slug: "skills",
-          value: "Go,Rust",
+          value: ["Go", "Rust"],
         },
       ],
     },
@@ -404,7 +404,7 @@ export const multiselectCaseData: TestCaseData = {
           uuid: skillsAttributeUuid,
           name: "Skills",
           slug: "skills",
-          value: "JavaScript,Python",
+          value: ["JavaScript", "Python"],
         },
       ],
     },
@@ -417,7 +417,7 @@ export const multiselectCaseData: TestCaseData = {
       eventUuid: "e171f4c9-e2be-47fb-831c-ab783c2bf1ff",
       showInList: true,
       order: 0,
-      options: ["JavaScript", "Python", "Rust", "Go"],
+      options: ["JavaScript", "Python", "Rust", "Go", "Rust, Advanced"],
       type: "multiselect",
       createdAt: "2025-07-01T10:09:00Z",
       updatedAt: "2025-07-01T10:09:00Z",
@@ -907,7 +907,7 @@ export const selectAndMultiselectTestCaseData: TestCaseData = {
           uuid: skillsAttributeUuid,
           name: "Skills",
           slug: "skills",
-          value: "Rust,Go",
+          value: ["Rust", "Go"],
         },
       ],
     },
@@ -928,7 +928,7 @@ export const selectAndMultiselectTestCaseData: TestCaseData = {
           uuid: skillsAttributeUuid,
           name: "Skills",
           slug: "skills",
-          value: "JavaScript,Python",
+          value: ["JavaScript", "Python"],
         },
       ],
     },
@@ -949,7 +949,7 @@ export const selectAndMultiselectTestCaseData: TestCaseData = {
           uuid: skillsAttributeUuid,
           name: "Skills",
           slug: "skills",
-          value: "Go,Rust",
+          value: ["Go", "Rust"],
         },
       ],
     },

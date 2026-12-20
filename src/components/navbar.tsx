@@ -41,7 +41,7 @@ export function Navbar({ authButton }: { authButton: React.ReactNode }) {
       <Collapsible.Root open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <div className="mx-auto">
           <div className="relative flex h-16 items-center justify-between">
-            <div className="absolute inset-y-0 right-0 flex items-center sm:hidden">
+            <div className="absolute inset-y-0 right-0 flex items-center md:hidden">
               <Collapsible.Trigger asChild>
                 <Button variant="ghost" className="px-3 [&_svg]:size-6">
                   {isMenuOpen ? <X /> : <Menu />}
@@ -65,7 +65,7 @@ export function Navbar({ authButton }: { authButton: React.ReactNode }) {
                       : sidebarT("openSidebar")
                   }
                   onClick={toggleSideBar}
-                  className={"my-auto"}
+                  className={"my-auto max-sm:hidden"}
                 >
                   {isSideBarOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
                 </Button>
@@ -73,7 +73,7 @@ export function Navbar({ authButton }: { authButton: React.ReactNode }) {
               <div className="flex shrink-0 items-center">
                 <AppLogo />
               </div>
-              <div className="hidden sm:flex sm:items-center sm:gap-8">
+              <div className="hidden md:flex md:items-center md:gap-8">
                 {navigation.map((item) => (
                   <Link
                     key={item.name}
@@ -87,7 +87,7 @@ export function Navbar({ authButton }: { authButton: React.ReactNode }) {
                 ))}
               </div>
             </div>
-            <div className="hidden sm:flex sm:items-center sm:gap-2">
+            <div className="hidden md:flex md:items-center md:gap-2">
               <LanguageSwitch />
               <ThemeSwitch />
               {authButton}
@@ -95,7 +95,7 @@ export function Navbar({ authButton }: { authButton: React.ReactNode }) {
           </div>
         </div>
 
-        <Collapsible.Content className="data-[state=closed]:hidden data-[state=open]:block sm:hidden">
+        <Collapsible.Content className="data-[state=closed]:hidden data-[state=open]:block md:*:hidden">
           <div className="space-y-1 px-2 pt-2">
             {navigation.map((item) => (
               <Link

@@ -60,6 +60,7 @@ export interface FlattenedParticipant extends Omit<
 
 export type ParticipantAttributeValueType =
   | string
+  | string[]
   | number
   | boolean
   | Date

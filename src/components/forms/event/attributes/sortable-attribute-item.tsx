@@ -30,7 +30,7 @@ export function SortableAttributeItem({
 
   return (
     <div ref={ref}>
-      <div className="bg-accent flex flex-col gap-2 rounded-md border p-4">
+      <div className="flex flex-col gap-2 rounded-md border border-slate-500 p-4">
         <div className="flex w-full items-center border-b pb-2">
           <Button
             size="icon"

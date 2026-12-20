@@ -1,5 +1,6 @@
 import type { Row } from "@tanstack/react-table";
 import { createColumnHelper } from "@tanstack/react-table";
+import { format } from "date-fns";
 import type { useTranslations as UseTranslations } from "next-intl";
 
 import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
@@ -16,10 +17,26 @@ import { EditParticipantButton } from "../components/buttons/edit-button";
 import { FilterButton } from "../components/buttons/filter-button";
 import { EditableCell } from "../components/table-ui/editable-cell";
 import { SortHeader } from "../components/table-ui/sort-header";
+import { formatAttributeValue } from "./utils";
 
 const columnHelper = createColumnHelper<FlattenedParticipant>();
 
 type TableTranslator = ReturnType<typeof UseTranslations<"Table">>;
+
+function compareMultiSelectValues(
+  left: string[],
+  right: string[],
+  locale: string,
+) {
+  for (let index = 0; index < Math.min(left.length, right.length); index++) {
+    const comparison = left[index].localeCompare(right[index], locale);
+    if (comparison !== 0) {
+      return comparison;
+    }
+  }
+
+  return left.length - right.length;
+}
 
 function getBaseColumns(t: TableTranslator) {
   return [
@@ -82,7 +99,7 @@ function getBaseColumns(t: TableTranslator) {
       header: (info) => (
         <SortHeader info={info} name={t("columnCreatedAtTitle")} />
       ),
-      cell: (info) => info.getValue(),
+      cell: (info) => format(new Date(info.getValue()), "yyyy-MM-dd'T'HH:mm"),
     }),
   ];
 }
@@ -105,6 +122,43 @@ export function createColumns(
         ...(["multiSelect", "block"].includes(attribute.type)
           ? { minSize: 240 }
           : {}),
+        sortingFn:
+          attribute.type === "multiSelect"
+            ? (rowA, rowB, columnId) =>
+                compareMultiSelectValues(
+                  rowA.getValue<string[]>(columnId),
+                  rowB.getValue<string[]>(columnId),
+                  locale,
+                )
+            : attribute.type === "select"
+              ? (rowA, rowB, columnId) =>
+                  (
+                    rowA.getValue<string | null | undefined>(columnId) ?? ""
+                  ).localeCompare(
+                    rowB.getValue<string | null | undefined>(columnId) ?? "",
+                    locale,
+                  )
+              : attribute.type === "block"
+                ? (rowA, rowB, columnId) => {
+                    const leftValue = formatAttributeValue(
+                      rowA.getValue<ParticipantAttributeValueType>(columnId),
+                      "block",
+                      attribute.uuid,
+                      blocks,
+                    );
+                    const rightValue = formatAttributeValue(
+                      rowB.getValue<ParticipantAttributeValueType>(columnId),
+                      "block",
+                      attribute.uuid,
+                      blocks,
+                    );
+
+                    return String(leftValue ?? "").localeCompare(
+                      String(rightValue ?? ""),
+                      locale,
+                    );
+                  }
+                : undefined,
         filterFn: (
           row: Row<FlattenedParticipant>,
           columnId: string,
@@ -116,13 +170,11 @@ export function createColumns(
           const rowValue = row.original[columnId] ?? null;
 
           // Multiselect case has to be handled separately
-          // We need to unwrap multiselect value from "v1,v2" to ["v1","v2"]
+
           if (rowValue !== null && attribute.type === "multiSelect") {
-            const rawValue = String(row.original[columnId]);
-            const normalized = rawValue
-              .replaceAll(/^{|}$/g, "")
-              .replaceAll('"', "");
-            const values = normalized === "" ? [] : normalized.split(",");
+            const values = Array.isArray(rowValue)
+              ? rowValue
+              : [String(rowValue)];
             const hasOtherValue = values.some((value) => {
               return (
                 value.trim() !== "" &&
@@ -138,6 +190,13 @@ export function createColumns(
                 ? hasOtherValue
                 : values.includes(String(value)),
             );
+          }
+
+          if (rowValue !== null && attribute.type === "block") {
+            const values = Array.isArray(rowValue)
+              ? rowValue
+              : [String(rowValue)];
+            return filterValue.some((value) => values.includes(String(value)));
           }
 
           // Checkbox values are booleans from the backend, but strings after editing in the table

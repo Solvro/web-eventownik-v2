@@ -23,7 +23,11 @@ interface EditParticipantButtonProps {
 }
 
 function toComparable(value: ParticipantAttributeValueType) {
-  return value == null ? "" : String(value);
+  return value == null
+    ? ""
+    : Array.isArray(value)
+      ? JSON.stringify(value)
+      : String(value);
 }
 
 function areRowsEqual(
@@ -97,9 +101,13 @@ export function EditParticipantButton({
       }
 
       if (attribute != null) {
+        const value = participant[attribute.uuid];
         attributeValues[attribute.uuid] = toBackendAttributeValue(
           attribute.type,
-          toComparable(participant[attribute.uuid]),
+          (attribute.type === "multiSelect" || attribute.type === "block") &&
+            Array.isArray(value)
+            ? value
+            : toComparable(value),
         );
       } else if (
         column.id !== "select" &&

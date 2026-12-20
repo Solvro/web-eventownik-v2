@@ -58,7 +58,7 @@ export function BulkEditDialog({
   const [open, setOpen] = useState(false);
   const [selectedattributeUuid, setSelectedattributeUuid] =
     useState<string>("");
-  const [value, setValue] = useState<string | undefined>("");
+  const [value, setValue] = useState<string | string[] | undefined>("");
   const [isSaving, setIsSaving] = useState(false);
 
   const selectedRows = table.getSelectedRowModel().rows;

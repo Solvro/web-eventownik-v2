@@ -23,9 +23,8 @@ export function flattenParticipant(
   };
 
   for (const attribute of participant.attributes) {
-    flattenedParticipant[attribute.uuid] = Array.isArray(attribute.value)
-      ? attribute.value.join(",")
-      : (attribute.value as ParticipantAttributeValueType);
+    flattenedParticipant[attribute.uuid] =
+      attribute.value as ParticipantAttributeValueType;
   }
   return flattenedParticipant;
 }

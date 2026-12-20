@@ -28,8 +28,8 @@ import type { Block } from "@/types/blocks";
 interface AttributeValueInputProps {
   attribute: Attribute;
   blocks: (Block | null)[];
-  value: string | undefined;
-  onChange: (value: string | undefined) => void;
+  value: string | string[] | undefined;
+  onChange: (value: string | string[] | undefined) => void;
   idPrefix?: string;
 }
 
@@ -43,6 +43,7 @@ export function AttributeValueInput({
   const t = useTranslations("Table");
   const { toast } = useToast();
   const [newMultiSelectValue, setNewMultiSelectValue] = useState("");
+  const stringValue = typeof value === "string" ? value : "";
 
   function resolveMultiOption(option: MultiOption): {
     value: string;
@@ -60,11 +61,7 @@ export function AttributeValueInput({
   }
 
   function renderMultiOptions(options: MultiOption[] | undefined | null) {
-    const normalizedValue =
-      typeof value === "string"
-        ? value.replaceAll(/^{|}$/g, "").replaceAll('"', "")
-        : "";
-    const selected = normalizedValue === "" ? [] : normalizedValue.split(",");
+    const selected = Array.isArray(value) ? value : [];
     const resolvedOptions = (options ?? []).map((option) => {
       const resolved = resolveMultiOption(option);
       return { label: resolved.label, value: resolved.value };
@@ -104,7 +101,7 @@ export function AttributeValueInput({
             variant: "destructive",
           });
         } else {
-          onChange([...selected, newValue].join(","));
+          onChange([...selected, newValue]);
           setNewMultiSelectValue("");
         }
       }
@@ -117,7 +114,7 @@ export function AttributeValueInput({
           options={[...resolvedOptions, ...userOptions]}
           defaultValue={selected}
           onValueChange={(next) => {
-            onChange(next.join(","));
+            onChange(next);
           }}
         />
         {attribute.config.allowOther === true && !hasCustomValue && (
@@ -156,7 +153,7 @@ export function AttributeValueInput({
       return (
         <Input
           type="text"
-          value={value}
+          value={stringValue}
           onChange={(event_) => {
             onChange(event_.target.value);
           }}
@@ -168,7 +165,7 @@ export function AttributeValueInput({
       return (
         <Input
           type="number"
-          value={value}
+          value={stringValue}
           onChange={(event_) => {
             onChange(event_.target.value);
           }}
@@ -183,7 +180,7 @@ export function AttributeValueInput({
       return (
         <Input
           type="email"
-          value={value}
+          value={stringValue}
           onChange={(event_) => {
             onChange(event_.target.value);
           }}
@@ -195,7 +192,7 @@ export function AttributeValueInput({
       return (
         <Input
           type="tel"
-          value={value}
+          value={stringValue}
           onChange={(event_) => {
             onChange(event_.target.value);
           }}
@@ -206,7 +203,7 @@ export function AttributeValueInput({
 
     case "date": {
       const dateValue =
-        value == null ? "" : format(new Date(value), "yyyy-MM-dd");
+        stringValue === "" ? "" : format(new Date(stringValue), "yyyy-MM-dd");
       return (
         <Input
           type="date"
@@ -220,7 +217,9 @@ export function AttributeValueInput({
 
     case "datetime": {
       const datetimeValue =
-        value == null ? "" : format(new Date(value), "yyyy-MM-dd'T'HH:mm");
+        stringValue === ""
+          ? ""
+          : format(new Date(stringValue), "yyyy-MM-dd'T'HH:mm");
       return (
         <Input
           type="datetime-local"
@@ -236,7 +235,7 @@ export function AttributeValueInput({
       return (
         <Input
           type="time"
-          value={value}
+          value={stringValue}
           onChange={(event_) => {
             onChange(event_.target.value);
           }}
@@ -248,7 +247,7 @@ export function AttributeValueInput({
       return (
         <Input
           type="color"
-          value={value === "" ? "#000000" : value}
+          value={stringValue === "" ? "#000000" : stringValue}
           onChange={(event_) => {
             onChange(event_.target.value);
           }}
@@ -259,7 +258,7 @@ export function AttributeValueInput({
     case "textArea": {
       return (
         <Textarea
-          value={value}
+          value={stringValue}
           onChange={(event_) => {
             onChange(event_.target.value);
           }}
@@ -271,7 +270,7 @@ export function AttributeValueInput({
     case "checkbox": {
       return (
         <Checkbox
-          checked={value === "true"}
+          checked={stringValue === "true"}
           onCheckedChange={(checked) => {
             onChange(String(checked));
           }}
@@ -284,9 +283,9 @@ export function AttributeValueInput({
         <div className="flex flex-col gap-2">
           <Select
             value={
-              typeof value === "string" && value.startsWith(OTHER_VALUE_LABEL)
+              stringValue.startsWith(OTHER_VALUE_LABEL)
                 ? OTHER_VALUE_LABEL
-                : value
+                : stringValue
             }
             onValueChange={(value_) => {
               onChange(value_ === CLEAR_VALUE_LABEL ? undefined : value_);
@@ -331,23 +330,48 @@ export function AttributeValueInput({
     case "block": {
       const rootBlock =
         blocks.find((b) => b?.attributeUuid === attribute.uuid) ?? null;
+      const isMultiple = (attribute.config.maxSelections ?? 1) > 1;
+
+      if (isMultiple) {
+        const selected = Array.isArray(value)
+          ? value
+          : value == null || value === ""
+            ? []
+            : [value];
+        const options = (rootBlock?.children ?? []).map((block) => ({
+          label: block.name,
+          value: block.uuid,
+        }));
+
+        return (
+          <MultiSelect
+            maxCount={2}
+            options={options}
+            defaultValue={selected}
+            onValueChange={(next) => {
+              const maxSelections = attribute.config.maxSelections ?? 1;
+              onChange(next.slice(0, maxSelections));
+            }}
+          />
+        );
+      }
 
       const selectedBlock = rootBlock?.children.find(
-        (block) => block.uuid === value,
+        (block) => block.uuid === stringValue,
       );
 
       return (
         <Select
-          value={value}
+          value={stringValue}
           onValueChange={(value_) => {
-            onChange(value_);
+            onChange(value_ === CLEAR_VALUE_LABEL ? undefined : value_);
           }}
         >
           <SelectTrigger>
             <SelectValue>{selectedBlock?.name ?? t("none")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value=" ">{t("none")}</SelectItem>
+            <SelectItem value={CLEAR_VALUE_LABEL}>{t("none")}</SelectItem>
             {rootBlock?.children.map((block) => (
               <SelectItem key={block.uuid} value={block.uuid}>
                 {block.name}

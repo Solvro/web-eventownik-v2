@@ -459,6 +459,8 @@
     "anonymousRegistrationsInfo": "If no attributes are selected, registrations will be anonymous — participants will only see the number of occupied spots.",
     "allowMultipleSelection": "Allow multiple selection",
     "maxSelectedBlocks": "Maximum number of selected blocks",
+    "maxSelectedOptions": "Maximum number of selected options",
+    "leaveEmptyForUnlimitedSelections": "Leave empty for unlimited selections",
     "attributes": "Attributes",
     "attributesDescr": "Added attributes can be used e.g. in the registration form.",
     "newAttributeName": "Enter new attribute name",

@@ -124,7 +124,7 @@ export function AttributesForm({
         </div>
       </DragDropProvider>
 
-      <div className="bg-accent mt-2 flex flex-col gap-2 rounded-md border p-4 md:flex-row">
+      <div className="mt-2 flex flex-col gap-2 rounded-md border border-slate-500 p-4 md:flex-row">
         <Input
           value={newAttributeName}
           onChange={(event_) => {

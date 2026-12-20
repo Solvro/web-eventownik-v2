@@ -78,8 +78,6 @@ const EventEmailEditFormSchema = z
     },
   );
 
-type EventEmailEditFormErrors = "subjectRequired" | "bodyRequired";
-
 function TriggerConfigurationInputs({
   // NOTE: eventAttributes is prefixed with underscore because the attribute_changed trigger
   // which uses it is not yet implemented on the backend. Rename back when the backend supports this feature.
@@ -355,11 +353,7 @@ function EventEmailEditForm({
                   />
                 </FormControl>
                 <FormMessage className="text-sm text-red-500">
-                  {translateOrFallback(
-                    t,
-                    form.formState.errors.name
-                      ?.message as EventEmailEditFormErrors,
-                  )}
+                  {translateOrFallback(t, form.formState.errors.name?.message)}
                 </FormMessage>
               </FormItem>
             )}
@@ -392,8 +386,7 @@ function EventEmailEditForm({
                 <FormMessage className="text-sm text-red-500">
                   {translateOrFallback(
                     t,
-                    form.formState.errors.content
-                      ?.message as EventEmailEditFormErrors,
+                    form.formState.errors.content?.message,
                   )}
                 </FormMessage>
               </FormItem>

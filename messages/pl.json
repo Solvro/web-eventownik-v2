@@ -459,6 +459,8 @@
     "anonymousRegistrationsInfo": "Jeśli nie wybrano żadnych atrybutów, zapisy będą anonimowe - uczestnicy będą widzieć tylko ilość zajętych miejsc.",
     "allowMultipleSelection": "Zezwól na wielokrotny wybór",
     "maxSelectedBlocks": "Maksymalna liczba wybranych bloków",
+    "maxSelectedOptions": "Maksymalna liczba wybranych opcji",
+    "leaveEmptyForUnlimitedSelections": "Zostaw puste, aby nie ograniczać liczby wybranych opcji",
     "attributes": "Atrybuty",
     "attributesDescr": "Dodane atrybuty będzie można wykorzystać w np. formularzu rejestracyjnym.",
     "newAttributeName": "Nazwa nowego atrybutu",

@@ -64,7 +64,6 @@ export function EditableCell({
         attribute.type,
         attribute.uuid,
         blocks,
-        (attribute.config.maxSelections ?? 1) > 1,
       );
       return formatted instanceof Date ? formatted.toISOString() : formatted;
     }
@@ -84,27 +83,53 @@ function EditableCellInput({
   const t = useTranslations("Table");
 
   const rawValue = info.getValue();
-  const stringValue = rawValue == null ? "" : String(rawValue);
+  const stringValue =
+    rawValue == null || Array.isArray(rawValue) ? "" : String(rawValue);
   const key = attribute == null ? info.column.id : attribute.uuid;
 
-  const [localValue, setLocalValue] = useState<string | undefined>(() => {
-    if (
-      attribute?.type !== "select" ||
-      attribute.config.allowOther !== true ||
-      stringValue === ""
-    ) {
-      return stringValue;
-    }
+  const [localValue, setLocalValue] = useState<string | string[] | undefined>(
+    () => {
+      if (attribute?.type === "multiSelect") {
+        return Array.isArray(rawValue)
+          ? rawValue
+          : rawValue == null || rawValue === ""
+            ? []
+            : [String(rawValue)];
+      }
 
-    const matchesOption =
-      attribute.config.options?.some(
-        (option) => option.trim() === stringValue.trim(),
-      ) ?? false;
+      if (attribute?.type === "block") {
+        const isMultiple = (attribute.config.maxSelections ?? 1) > 1;
+        if (isMultiple) {
+          return Array.isArray(rawValue)
+            ? rawValue
+            : rawValue == null || rawValue === ""
+              ? []
+              : [String(rawValue)];
+        }
+        if (Array.isArray(rawValue)) {
+          return rawValue[0] ?? "";
+        }
+        return rawValue == null ? "" : String(rawValue);
+      }
 
-    return matchesOption ? stringValue : `${OTHER_VALUE_LABEL}${stringValue}`;
-  });
+      if (
+        attribute?.type !== "select" ||
+        attribute.config.allowOther !== true ||
+        stringValue === ""
+      ) {
+        return stringValue;
+      }
 
-  function updateRow(newValue: string | undefined) {
+      const matchesOption =
+        attribute.config.options?.some(
+          (option) => option.trim() === stringValue.trim(),
+        ) ?? false;
+
+      return matchesOption ? stringValue : `${OTHER_VALUE_LABEL}${stringValue}`;
+    },
+  );
+
+  function updateRow(newValue: string | string[] | undefined) {
     info.table.options.meta?.updateData(info.row.index, {
       ...info.row.original,
       [key]: newValue,
@@ -125,7 +150,7 @@ function EditableCellInput({
   const isImmediate =
     attribute == null ? false : IMMEDIATE_TYPES.has(attribute.type);
 
-  function handleChange(newValue: string | undefined) {
+  function handleChange(newValue: string | string[] | undefined) {
     setLocalValue(newValue);
     if (isImmediate) {
       updateRow(newValue);
@@ -142,7 +167,7 @@ function EditableCellInput({
     >
       {attribute == null ? (
         <Input
-          value={localValue}
+          value={typeof localValue === "string" ? localValue : ""}
           onChange={(e) => {
             handleChange(e.target.value);
           }}

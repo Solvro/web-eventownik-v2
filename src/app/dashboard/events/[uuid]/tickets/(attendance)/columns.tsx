@@ -25,7 +25,6 @@ export function formatTicketAttribute(
     attribute.type,
     attribute.attributeUuid,
     [],
-    false,
   );
   return formatted == null || formatted === "" ? "-" : String(formatted);
 }
