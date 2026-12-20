@@ -73,6 +73,16 @@ function companionFieldName(companionKey: string, name: string) {
   return `${COMPANION_FIELD_PREFIX}${companionKey}-${name}`;
 }
 
+/**
+ * Shows a field with an error, which can be far below in a form with companions. It can't be
+ * focused instead, since the fields are disabled while the form is submitting
+ */
+function scrollToField(fieldName: string) {
+  document
+    .querySelector(`[name="${fieldName}"]`)
+    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
 /** Form values of the participant's stored answers, under the given field name prefix */
 function storedAttributeValues(participant: PublicParticipant, prefix = "") {
   const values: Record<string, string | number> = {};
@@ -485,13 +495,9 @@ export function ParticipantForm({
     return { ownValues, ownFiles, companionSubmissions };
   }
 
-  /** Marks the email fields of the people whose email is already registered */
-  function markTakenEmails(
-    values: Record<string, unknown>,
-    takenEmails: string[],
-  ) {
-    const taken = new Set(takenEmails.map((email) => email.toLowerCase()));
-    const emailFields = [
+  /** Email fields of the people registered in this submission, the participant's first */
+  function getEmailFields() {
+    return [
       ...(includeEmail ? ["email"] : []),
       ...companionForms.flatMap((companionForm) =>
         companionForm.emailField === undefined
@@ -499,10 +505,48 @@ export function ParticipantForm({
           : [companionForm.emailField],
       ),
     ];
-    for (const fieldName of emailFields) {
+  }
+
+  /** Marks the emails repeated in this submission. The backend rejects them as well */
+  function checkDuplicateEmails(values: Record<string, unknown>) {
+    const seenEmails = new Set<string>();
+    let hasDuplicates = false;
+    for (const fieldName of getEmailFields()) {
+      const value = values[fieldName];
+      if (typeof value !== "string" || value.trim() === "") {
+        continue;
+      }
+      const email = value.trim().toLowerCase();
+      if (seenEmails.has(email)) {
+        form.setError(fieldName, {
+          type: "manual",
+          message: t("emailRepeated"),
+        });
+        if (!hasDuplicates) {
+          scrollToField(fieldName);
+        }
+        hasDuplicates = true;
+      }
+      seenEmails.add(email);
+    }
+    return !hasDuplicates;
+  }
+
+  /** Marks the email fields of the people whose email is already registered */
+  function markTakenEmails(
+    values: Record<string, unknown>,
+    takenEmails: string[],
+  ) {
+    const taken = new Set(takenEmails.map((email) => email.toLowerCase()));
+    let isFirstTaken = true;
+    for (const fieldName of getEmailFields()) {
       const value = values[fieldName];
       if (typeof value === "string" && taken.has(value.trim().toLowerCase())) {
         form.setError(fieldName, { type: "manual", message: t("emailTaken") });
+        if (isFirstTaken) {
+          isFirstTaken = false;
+          scrollToField(fieldName);
+        }
       }
     }
   }
@@ -743,6 +787,10 @@ export function ParticipantForm({
     }
 
     if (!checkBlockPlacesForGroup(values)) {
+      hasValidationErrors = true;
+    }
+
+    if (!checkDuplicateEmails(values)) {
       hasValidationErrors = true;
     }
 

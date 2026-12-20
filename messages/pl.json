@@ -592,6 +592,7 @@
     "email": "E-mail",
     "invalidEmail": "Nieprawidłowy adres e-mail",
     "emailTaken": "Ten adres e-mail jest już zarejestrowany na to wydarzenie.",
+    "emailRepeated": "Ten adres e-mail jest już podany dla innej osoby w tym zgłoszeniu. Każda osoba potrzebuje własnego adresu.",
     "emailTakenTitle": "Adres e-mail jest już zajęty",
     "gdprNotice": "Przedstawiono mi <infoLink>klauzulę informacyjną</infoLink> dotyczącą przetwarzania moich danych osobowych",
     "gdprRequired": "Musisz potwierdzić, że przedstawiono ci klauzulę informacyjną RODO",

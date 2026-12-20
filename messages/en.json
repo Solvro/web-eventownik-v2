@@ -593,6 +593,7 @@
     "email": "Email",
     "invalidEmail": "Invalid email address",
     "emailTaken": "This email is already registered for this event.",
+    "emailRepeated": "This email is already given for another person in this registration. Each person needs their own email.",
     "emailTakenTitle": "Email address is already taken",
     "gdprNotice": "I have been presented with the <infoLink>privacy policy</infoLink> regarding the processing of my personal data",
     "gdprRequired": "You must confirm that you have been presented with the privacy policy",
