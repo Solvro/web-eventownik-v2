@@ -39,6 +39,7 @@ export const EventFormGeneralInfoSchema = z
     openCondition: z.enum(["MANUAL", "ON_DATE"]),
     isFirstForm: z.boolean().default(false),
     isOpen: z.boolean().default(true),
+    closeOnParticipantsLimit: z.boolean().default(true),
   })
   .refine(
     ({ isFirstForm, description }) =>
@@ -214,6 +215,29 @@ export function GeneralInfoForm({ className }: GeneralInfoFormProps) {
           </FormItem>
         )}
       />
+
+      {watch("isFirstForm") && (
+        <FormField
+          name="closeOnParticipantsLimit"
+          control={control}
+          render={({ field }) => (
+            <FormItem className="flex w-fit flex-col">
+              <FormLabel>{t("closeOnParticipantsLimit")}</FormLabel>
+              <FormDescription>
+                {t("closeOnParticipantsLimitDescr")}
+              </FormDescription>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  className="m-0"
+                  disabled={formState.isSubmitting ? true : undefined}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+      )}
 
       <FormField
         control={control}

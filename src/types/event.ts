@@ -16,6 +16,7 @@ export interface Event {
   primaryColor: string | null;
   organizerName: string | null;
   participantsLimit: number | null;
+  registeredParticipantCount: number;
   contactEmail: string | null;
   dataRecipients: string | null;
   photoUrl: string | null;

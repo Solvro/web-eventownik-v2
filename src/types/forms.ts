@@ -12,6 +12,8 @@ export interface EventForm {
   eventUuid: string;
   isOpen: boolean;
   openCondition: OpenCondition;
+  /** Only applies to the registration form: whether it closes once the event participants limit is reached */
+  closeOnParticipantsLimit: boolean;
   order: number | null;
   createdAt: string;
   updatedAt: string;
@@ -31,6 +33,7 @@ export interface CreateEventFormDto {
   attributes: FormAttribute[];
   isFirstForm?: boolean;
   isOpen?: boolean;
+  closeOnParticipantsLimit?: boolean;
 }
 
 export interface FormAttribute {
@@ -80,5 +83,6 @@ export interface CompleteEventForm {
   openTime: string;
   closeTime: string;
   openCondition: OpenCondition;
+  closeOnParticipantsLimit: boolean;
   attributes: FormAttribute[];
 }

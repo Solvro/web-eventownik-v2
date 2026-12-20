@@ -83,6 +83,7 @@ function CreateEventFormForm({
       openCondition: newEventForm.openCondition,
       isFirstForm: newEventForm.isFirstForm,
       isOpen: newEventForm.isOpen,
+      closeOnParticipantsLimit: newEventForm.closeOnParticipantsLimit,
     },
   });
 
@@ -142,6 +143,7 @@ function CreateEventFormForm({
 
             setNewEventForm({
               isOpen: true,
+              closeOnParticipantsLimit: true,
               isFirstForm: false,
               description: "",
               name: "",
