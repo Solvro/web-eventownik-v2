@@ -20,6 +20,19 @@ export type EventFormPayload = Omit<
   closeDate: string | null;
 };
 
+/**
+ * Companions only apply to the registration form. The limit is sent only when they are allowed,
+ * since its hidden field may hold an invalid value
+ */
+function getCompanionsPayload(form: Partial<EventFormPayload>) {
+  if (form.allowCompanions === undefined) {
+    return {};
+  }
+  return form.isFirstForm === true && form.allowCompanions
+    ? { allowCompanions: true, maxCompanions: form.maxCompanions }
+    : { allowCompanions: false };
+}
+
 export async function createEventForm(
   eventUuid: string,
   form: EventFormPayload,
@@ -49,6 +62,7 @@ export async function createEventForm(
       isOpen: form.isOpen,
       openCondition: form.openCondition,
       closeOnParticipantsLimit: form.closeOnParticipantsLimit,
+      ...getCompanionsPayload(form),
     }),
   });
 
@@ -116,6 +130,7 @@ export async function updateEventForm(
         isOpen: form.isOpen,
         openCondition: form.openCondition,
         closeOnParticipantsLimit: form.closeOnParticipantsLimit,
+        ...getCompanionsPayload(form),
       }),
     },
   );

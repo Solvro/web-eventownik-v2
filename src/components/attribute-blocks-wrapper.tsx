@@ -41,11 +41,14 @@ export function AttributeBlocksWrapper({
   userData,
   eventBlocks,
   maxSelections = 1,
+  groupBlockUuids = [],
 }: {
   field: ControllerRenderProps<FieldValues, string>;
   userData?: PublicParticipant;
   eventBlocks: Block[];
   maxSelections?: number | null;
+  /** Blocks that stay selectable when full, because the group already has places in them */
+  groupBlockUuids?: string[];
 }) {
   const t = useTranslations("Form");
   const [searchText, setSearchText] = useDebouncedState("", {
@@ -207,6 +210,10 @@ export function AttributeBlocksWrapper({
               userData={userData}
               block={childBlock}
               isMultiple={false}
+              // Otherwise a full block is disabled
+              disabled={
+                groupBlockUuids.includes(childBlock.uuid) ? false : undefined
+              }
             />
           ))}
         </RadioGroup>

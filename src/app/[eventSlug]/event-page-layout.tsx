@@ -137,7 +137,7 @@ export function EventPageLayout({
                       <span className="sr-only">
                         {t("registeredParticipants")}{" "}
                       </span>
-                      {event.registeredParticipantCount}
+                      {event.registeredParticipantCount ?? 0}
                       {event.participantsLimit == null
                         ? null
                         : `/${String(event.participantsLimit)}`}
