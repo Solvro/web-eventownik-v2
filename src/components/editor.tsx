@@ -65,7 +65,7 @@ function WysiwygEditor({
     editorProps: {
       attributes: {
         class: cn(
-          "pb-4 focus:outline-none cursor-text leading-relaxed",
+          "px-4 pb-4 focus:outline-none cursor-text leading-relaxed",
           editorClassName,
         ),
       },
@@ -105,7 +105,7 @@ function WysiwygEditor({
       <ScrollArea className="min-h-0 flex-1">
         <EditorContent
           editor={editor}
-          className={isEmailEditor ? "email-root bg-white p-2 text-black" : ""}
+          className={isEmailEditor ? "email-root" : ""}
         />
         <ScrollBar orientation="horizontal" />
       </ScrollArea>

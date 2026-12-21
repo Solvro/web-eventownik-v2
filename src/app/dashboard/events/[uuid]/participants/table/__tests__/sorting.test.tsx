@@ -12,9 +12,7 @@ import {
 import { renderTable } from "./utils";
 
 /**
- * For now every value is treated as string and the order used for comparison is alphanumeric (punctuation and symbols < numbers < uppercase letters < lowercase letters)
- * So testing sorting for each attribute type is redundant for now
- * But maybe it will be useful in the future, maybe...
+ * Multi-select answers are arrays, so commas inside an option are not separators.
  */
 
 interface ParticipantForSortingTest {
@@ -42,10 +40,6 @@ function getDisplayedAttributeValue(
     return format(new Date(value as string), "dd-MM-yyyy");
   }
 
-  if (attributeType === "multiSelect") {
-    return typeof value === "string" ? value.split(",").join(", ") : "";
-  }
-
   return String(value);
 }
 
@@ -65,9 +59,7 @@ function getCreatedAtSortedOrder(
 }
 
 describe("Sorting", () => {
-  // In current implementation first 4 columns are fixed:
-  // Select checkbox | No. | Registration date | Email
-  // select, no, email, companion, createdAt, then the first attribute column
+  // The first five columns are fixed: select checkbox, row number, email, companion and registration date.
   const TESTED_COLUMN_INDEX = 5;
 
   afterEach(() => {

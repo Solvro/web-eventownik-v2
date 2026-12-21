@@ -189,7 +189,7 @@ export function ParticipantTable({ table }: ParticipantTableProps) {
                           className={cn(
                             "w-full wrap-break-word whitespace-normal",
                             cell.column.id === "edit" &&
-                              "sticky z-10 overflow-visible",
+                              "sticky right-1 z-10 overflow-visible",
                           )}
                         >
                           {flexRender(

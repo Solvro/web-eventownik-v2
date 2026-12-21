@@ -3,6 +3,7 @@
 import type { SortDirection } from "@tanstack/react-table";
 import { format } from "date-fns";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import type { Attribute } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
 import type { ParticipantAttributeValueType } from "@/types/participant";
@@ -24,8 +25,7 @@ export function formatAttributeValue(
   type: Attribute["type"],
   attributeUuid: string,
   blocks: (Block | null)[],
-  isMultiple: boolean,
-) {
+): ParticipantAttributeValueType {
   if (value === undefined || value === null || value === "") {
     return value;
   }
@@ -41,23 +41,21 @@ export function formatAttributeValue(
     case "block": {
       const rootBlock = blocks.find((b) => b?.attributeUuid === attributeUuid);
 
-      if (rootBlock !== null && rootBlock !== undefined && isMultiple) {
-        const ids = (value as string).split(",").filter(Boolean);
-        return ids
-          .map((id) => rootBlock.children.find((b) => b.uuid === id)?.name)
-          .filter(Boolean)
-          .join(", ");
+      if (rootBlock === undefined) {
+        return value;
       }
 
-      return (
-        rootBlock?.children.find((b) => {
-          return b.uuid === value;
-        })?.name ?? value
-      );
+      const ids = Array.isArray(value) ? value : [String(value)];
+      return ids
+        .map(
+          (id) => rootBlock?.children.find((block) => block.uuid === id)?.name,
+        )
+        .filter(Boolean)
+        .join(", ");
     }
     case "multiSelect": {
-      const items = parseMultiValue(String(value)).filter(Boolean);
-      return items.join(", ");
+      const items = Array.isArray(value) ? value : [String(value)];
+      return items.filter(Boolean).join(", ");
     }
     // The backend returns booleans, which React doesn't render
     case "checkbox":
@@ -68,37 +66,31 @@ export function formatAttributeValue(
 }
 
 /**
- * Converts a value from the table's string representation to the one the backend expects.
- * The table joins multiple values with commas, while the backend expects an array.
- * Select inputs use " " for no value, so blank values are cleared with null.
+ * Converts a value from the table representation to the one the backend expects.
  */
 export function toBackendAttributeValue(
   type: Attribute["type"],
-  value: string,
+  value: string | string[] | undefined,
 ): string | string[] | null {
+  if (value == null) {
+    return null;
+  }
+
+  if (Array.isArray(value)) {
+    return value.length > 0 ? value : null;
+  }
+
   if (value.trim() === "") {
     return null;
   }
-  if (type === "multiSelect" || type === "block") {
-    return value.split(",").filter(Boolean);
-  }
-  return value;
-}
 
-function parseMultiValue(raw: string): string[] {
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
-    return trimmed === "" ? [] : trimmed.split(",");
+  if (type === "block" || type === "multiSelect") {
+    return [value];
   }
-  const inner = trimmed.slice(1, -1);
-  if (inner === "") {
-    return [];
+
+  if (type === "select" && value.startsWith(OTHER_VALUE_LABEL)) {
+    return value.slice(OTHER_VALUE_LABEL.length);
   }
-  const matches = [...inner.matchAll(/"((?:[^"\\]|\\.)*)"/g)];
-  if (matches.length > 0) {
-    return matches.map((match) =>
-      match[1].replaceAll(String.raw`\"`, '"').replaceAll("\\\\", "\\"),
-    );
-  }
-  return inner.split(",");
+
+  return value;
 }

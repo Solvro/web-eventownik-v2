@@ -22,7 +22,7 @@ export function TableSelectionInfo({ table }: TableSelectionInfoProps) {
   }
 
   return (
-    <div className="text-muted-foreground flex items-center gap-x-2 text-sm">
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm max-md:basis-full">
       <span>
         {t("selectedCount", {
           count: selectedCount,

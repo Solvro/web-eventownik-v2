@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { z } from "zod";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import type { Attribute, PublicFormAttribute } from "@/types/attributes";
 import type { FormDefinition } from "@/types/forms";
 
@@ -42,17 +43,6 @@ export function nameToSlug(name: string): string {
     .replaceAll(/^-|-$/g, "");
 }
 
-export type FormValidationErrors =
-  | "fieldRequired"
-  | "fieldMinSelect"
-  | "fieldMaxSelect"
-  | "fieldEmail"
-  | "fieldColorRequired"
-  | "fieldNumber"
-  | "fieldDate"
-  | "fieldRequiredChecked"
-  | "fieldPhone";
-
 // Helper function for string validation
 const requiredString = z
   .string({
@@ -70,8 +60,58 @@ const multiSelectRule = z
     message: "fieldMinSelect",
   });
 
+const selectRule = requiredString.refine(
+  (value) =>
+    value.startsWith(OTHER_VALUE_LABEL)
+      ? value.trim() !== OTHER_VALUE_LABEL
+      : true,
+  {
+    message: "otherOptionValueRequired",
+  },
+);
+
+function hasExistingOtherValue(value: string, options?: string[]) {
+  if (!value.startsWith(OTHER_VALUE_LABEL)) {
+    return false;
+  }
+
+  const otherValue = value.slice(OTHER_VALUE_LABEL.length).trim();
+  return options?.some((option) => option.trim() === otherValue) ?? false;
+}
+
+function getMultiSelectRule(attribute: Pick<Attribute, "config">) {
+  const rule =
+    attribute.config.maxSelections == null
+      ? multiSelectRule
+      : multiSelectRule.max(attribute.config.maxSelections, {
+          message: "fieldMaxSelect",
+        });
+
+  if (attribute.config.allowOther !== true) {
+    return rule;
+  }
+
+  return rule
+    .refine(
+      (values) =>
+        !values.some(
+          (value) =>
+            value.startsWith(OTHER_VALUE_LABEL) &&
+            value.trim() === OTHER_VALUE_LABEL,
+        ),
+      { message: "otherOptionValueRequired" },
+    )
+    .refine(
+      (values) =>
+        !values.some((value) =>
+          hasExistingOtherValue(value, attribute.config.options),
+        ),
+      { message: "otherOptionValueExists" },
+    );
+}
+
 const validationRules: Record<PublicFormAttribute["type"], z.ZodType> = {
-  select: requiredString,
+  select: selectRule,
   text: requiredString,
   time: requiredString,
   multiSelect: multiSelectRule,
@@ -112,17 +152,24 @@ const validationRules: Record<PublicFormAttribute["type"], z.ZodType> = {
 export function getSchemaObjectForFormDefinition(
   formDefinition: FormDefinition,
 ) {
-  const baseRule =
-    formDefinition.attribute.type === "multiSelect" &&
-    formDefinition.attribute.config.maxSelections != null
-      ? multiSelectRule.max(formDefinition.attribute.config.maxSelections, {
-          message: "fieldMaxSelect",
-        })
-      : validationRules[formDefinition.attribute.type];
+  const baseRule = getSchemaObjectForAttribute(formDefinition.attribute);
   return formDefinition.isRequired ? baseRule : baseRule.optional();
 }
 
 export function getSchemaObjectForAttribute(attribute: Attribute) {
+  if (attribute.type === "multiSelect") {
+    return getMultiSelectRule(attribute);
+  }
+
+  if (attribute.type === "select" && attribute.config.allowOther === true) {
+    return selectRule.refine(
+      (value) => !hasExistingOtherValue(value, attribute.config.options),
+      {
+        message: "otherOptionValueExists",
+      },
+    );
+  }
+
   return validationRules[attribute.type];
 }
 

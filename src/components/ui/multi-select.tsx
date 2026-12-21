@@ -225,7 +225,7 @@ export const MultiSelect = React.forwardRef<
             )}
           >
             {selectedValues.length > 0 ? (
-              <div className="flex w-full items-center justify-between">
+              <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <div className="flex flex-wrap items-center">
                   {selectedValues.slice(0, maxCount).map((value) => {
                     const option = options.find((o) => o.value === value);
@@ -233,12 +233,13 @@ export const MultiSelect = React.forwardRef<
                       <Badge
                         key={value}
                         className={cn(
+                          "max-w-full",
                           isAnimating ? "animate-bounce" : "",
                           multiSelectVariants({ variant }),
                         )}
                         style={{ animationDuration: `${animation}s` }}
                       >
-                        {option?.label}
+                        <span className="truncate">{option?.label}</span>
                         <span
                           role="button"
                           tabIndex={0}
@@ -318,11 +319,11 @@ export const MultiSelect = React.forwardRef<
                 </div>
               </div>
             ) : (
-              <div className="mx-auto flex w-full items-center justify-between">
-                <span className="text-muted-foreground mx-3 text-sm">
+              <div className="flex w-full items-center justify-between gap-2">
+                <span className="text-muted-foreground mx-3 truncate text-sm">
                   {placeholder}
                 </span>
-                <ChevronDown className="text-muted-foreground mx-2 h-4 cursor-pointer" />
+                <ChevronDown className="text-muted-foreground mx-2 size-4 cursor-pointer" />
               </div>
             )}
           </Button>

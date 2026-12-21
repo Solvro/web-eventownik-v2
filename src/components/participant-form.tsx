@@ -13,7 +13,10 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import type { SubmitFormError } from "@/app/[eventSlug]/actions";
-import { AttributeInput } from "@/components/attribute-input";
+import {
+  AttributeInput,
+  OTHER_VALUE_LABEL,
+} from "@/components/attribute-input";
 import { AttributeInputDrawing } from "@/components/attribute-input-drawing";
 import { AttributeInputFile } from "@/components/attribute-input-file";
 import { Button } from "@/components/ui/button";
@@ -60,6 +63,39 @@ function getFieldErrorMessage(
   return typeof message === "string" ? message : undefined;
 }
 
+function removeOtherPrefix(item: string) {
+  return item.startsWith(OTHER_VALUE_LABEL)
+    ? item.slice(OTHER_VALUE_LABEL.length)
+    : item;
+}
+
+function normalizeOtherValues(
+  values: Record<string, PublicParticipant["attributes"][number]["value"]>,
+  formDefinitions: FormDefinition[],
+) {
+  return Object.fromEntries(
+    Object.entries(values).map(([attributeUuid, value]) => {
+      const attribute = formDefinitions.find(
+        (definition) => definition.attribute.uuid === attributeUuid,
+      )?.attribute;
+
+      if (attribute?.config.allowOther !== true) {
+        return [attributeUuid, value];
+      }
+
+      if (attribute.type === "select" && typeof value === "string") {
+        return [attributeUuid, removeOtherPrefix(value)];
+      }
+
+      if (attribute.type === "multiSelect" && Array.isArray(value)) {
+        return [attributeUuid, value.map((item) => removeOtherPrefix(item))];
+      }
+
+      return [attributeUuid, value];
+    }),
+  );
+}
+
 const COMPANION_FIELD_PREFIX = "companion-";
 const UUID_LENGTH = 36;
 /** Confirmation given for the companions. Only checked in the form, never submitted */
@@ -85,7 +121,11 @@ function scrollToField(fieldName: string) {
 
 /** Form values of the participant's stored answers, under the given field name prefix */
 function storedAttributeValues(participant: PublicParticipant, prefix = "") {
-  const values: Record<string, string | number> = {};
+  const values: Record<
+    string,
+    PublicParticipant["attributes"][number]["value"]
+  > = {};
+
   for (const participantAttribute of participant.attributes) {
     // Stored files come back as URLs, which the backend rejects as new values.
     // File inputs stay empty, and new uploads are sent separately as tokens
@@ -93,10 +133,38 @@ function storedAttributeValues(participant: PublicParticipant, prefix = "") {
       participantAttribute.attribute.type !== "file" &&
       participantAttribute.attribute.type !== "drawing"
     ) {
-      values[`${prefix}${participantAttribute.attributeUuid}`] =
-        participantAttribute.value;
+      const { attribute } = participantAttribute;
+
+      const addOtherPrefix = (value: string) => {
+        const hasMatchingOption =
+          attribute.config.options?.some(
+            (option) => option.trim() === value.trim(),
+          ) ?? false;
+
+        return hasMatchingOption ? value : `${OTHER_VALUE_LABEL}${value}`;
+      };
+
+      if (
+        attribute.config.allowOther === true &&
+        attribute.type === "select" &&
+        typeof participantAttribute.value === "string"
+      ) {
+        values[`${prefix}${participantAttribute.attributeUuid}`] =
+          addOtherPrefix(participantAttribute.value);
+      } else if (
+        attribute.config.allowOther === true &&
+        attribute.type === "multiSelect" &&
+        Array.isArray(participantAttribute.value)
+      ) {
+        values[`${prefix}${participantAttribute.attributeUuid}`] =
+          participantAttribute.value.map((value) => addOtherPrefix(value));
+      } else {
+        values[`${prefix}${participantAttribute.attributeUuid}`] =
+          participantAttribute.value;
+      }
     }
   }
+
   return values;
 }
 
@@ -161,14 +229,14 @@ export interface CompanionFormSubmission {
   /** An existing companion of the participant (later forms) */
   participantId?: string;
   /** Attribute values keyed by attribute UUID */
-  values: Record<string, unknown>;
+  values: Record<string, PublicParticipant["attributes"][number]["value"]>;
   files: FormFile[];
 }
 
 interface ParticipantFormProps {
   formDefinitions: FormDefinition[];
   onSubmit: (
-    values: Record<string, unknown>,
+    values: Record<string, PublicParticipant["attributes"][number]["value"]>,
     files: FormFile[],
     companions: CompanionFormSubmission[],
   ) => Promise<{
@@ -445,8 +513,13 @@ export function ParticipantForm({
    * Splits the flat form values and files into the participant's and the companions' ones,
    * with the companion prefixes stripped.
    */
-  function splitSubmission(values: Record<string, unknown>) {
-    const ownValues: Record<string, unknown> = {};
+  function splitSubmission(
+    values: Record<string, PublicParticipant["attributes"][number]["value"]>,
+  ) {
+    const ownValues: Record<
+      string,
+      PublicParticipant["attributes"][number]["value"]
+    > = {};
     for (const [name, value] of Object.entries(values)) {
       if (
         !name.startsWith(COMPANION_FIELD_PREFIX) &&
@@ -462,12 +535,15 @@ export function ParticipantForm({
     const companionSubmissions: CompanionFormSubmission[] = companionForms.map(
       (companionForm) => {
         const prefix = companionFieldName(companionForm.key, "");
-        const companionValues: Record<string, unknown> = {};
+        const companionValues: Record<
+          string,
+          PublicParticipant["attributes"][number]["value"]
+        > = {};
         for (const formDefinition of companionForm.formDefinitions) {
           // In edit mode only the changed fields are submitted
-          if (Object.hasOwn(values, formDefinition.attribute.uuid)) {
-            companionValues[toAttributeUuid(formDefinition.attribute.uuid)] =
-              values[formDefinition.attribute.uuid];
+          const fieldName = formDefinition.attribute.uuid;
+          if (Object.hasOwn(values, fieldName)) {
+            companionValues[toAttributeUuid(fieldName)] = values[fieldName];
           }
         }
         const email =
@@ -481,7 +557,7 @@ export function ParticipantForm({
           ...(companionForm.participantId !== undefined && {
             participantId: companionForm.participantId,
           }),
-          values: companionValues,
+          values: normalizeOtherValues(companionValues, formDefinitions),
           files: files
             .filter((file) => file.name.startsWith(prefix))
             .map((file) => ({
@@ -508,7 +584,9 @@ export function ParticipantForm({
   }
 
   /** Marks the emails repeated in this submission. The backend rejects them as well */
-  function checkDuplicateEmails(values: Record<string, unknown>) {
+  function checkDuplicateEmails(
+    values: Record<string, PublicParticipant["attributes"][number]["value"]>,
+  ) {
     const seenEmails = new Set<string>();
     let hasDuplicates = false;
     for (const fieldName of getEmailFields()) {
@@ -534,7 +612,7 @@ export function ParticipantForm({
 
   /** Marks the email fields of the people whose email is already registered */
   function markTakenEmails(
-    values: Record<string, unknown>,
+    values: Record<string, PublicParticipant["attributes"][number]["value"]>,
     takenEmails: string[],
   ) {
     const taken = new Set(takenEmails.map((email) => email.toLowerCase()));
@@ -591,7 +669,10 @@ export function ParticipantForm({
 
     try {
       const result = await onSubmit(
-        { ...ownValues, "cf-turnstile-response": token },
+        {
+          ...normalizeOtherValues(ownValues, formDefinitions),
+          "cf-turnstile-response": token,
+        },
         ownFiles,
         companionSubmissions,
       );
@@ -689,7 +770,9 @@ export function ParticipantForm({
    * When the participant picks blocks (e.g. tables) for their companions too, checks that each
    * block has a place for everyone it was picked for. The backend checks it again atomically.
    */
-  function checkBlockPlacesForGroup(values: Record<string, unknown>) {
+  function checkBlockPlacesForGroup(
+    values: Record<string, PublicParticipant["attributes"][number]["value"]>,
+  ) {
     if (companionForms.length === 0) {
       return true;
     }

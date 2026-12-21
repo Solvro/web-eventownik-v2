@@ -50,7 +50,7 @@ export interface PublicParticipant {
     uuid: string;
     participantUuid: string;
     attributeUuid: string;
-    value: string | number;
+    value: string | number | boolean | string[] | null;
     createdAt: string;
     updatedAt: string;
     attribute: PublicFormAttribute;
@@ -79,6 +79,7 @@ export interface FlattenedParticipant extends Omit<
 
 export type ParticipantAttributeValueType =
   | string
+  | string[]
   | number
   | boolean
   | Date

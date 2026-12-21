@@ -3,6 +3,7 @@ import { createColumnHelper } from "@tanstack/react-table";
 import { format } from "date-fns";
 import type { useTranslations as UseTranslations } from "next-intl";
 
+import { OTHER_VALUE_LABEL } from "@/components/attribute-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -22,10 +23,26 @@ import { EditParticipantButton } from "../components/buttons/edit-button";
 import { FilterButton } from "../components/buttons/filter-button";
 import { EditableCell } from "../components/table-ui/editable-cell";
 import { SortHeader } from "../components/table-ui/sort-header";
+import { formatAttributeValue } from "./utils";
 
 const columnHelper = createColumnHelper<FlattenedParticipant>();
 
 type TableTranslator = ReturnType<typeof UseTranslations<"Table">>;
+
+function compareMultiSelectValues(
+  left: string[],
+  right: string[],
+  locale: string,
+) {
+  for (let index = 0; index < Math.min(left.length, right.length); index++) {
+    const comparison = left[index].localeCompare(right[index], locale);
+    if (comparison !== 0) {
+      return comparison;
+    }
+  }
+
+  return left.length - right.length;
+}
 
 function getBaseColumns(t: TableTranslator) {
   return [
@@ -130,7 +147,7 @@ function getBaseColumns(t: TableTranslator) {
       header: (info) => (
         <SortHeader info={info} name={t("columnCreatedAtTitle")} />
       ),
-      cell: (info) => info.getValue(),
+      cell: (info) => format(new Date(info.getValue()), "yyyy-MM-dd'T'HH:mm"),
     }),
   ];
 }
@@ -175,6 +192,43 @@ export function createColumns(
         ...(["multiSelect", "block"].includes(attribute.type)
           ? { minSize: 240 }
           : {}),
+        sortingFn:
+          attribute.type === "multiSelect"
+            ? (rowA, rowB, columnId) =>
+                compareMultiSelectValues(
+                  rowA.getValue<string[]>(columnId),
+                  rowB.getValue<string[]>(columnId),
+                  locale,
+                )
+            : attribute.type === "select"
+              ? (rowA, rowB, columnId) =>
+                  (
+                    rowA.getValue<string | null | undefined>(columnId) ?? ""
+                  ).localeCompare(
+                    rowB.getValue<string | null | undefined>(columnId) ?? "",
+                    locale,
+                  )
+              : attribute.type === "block"
+                ? (rowA, rowB, columnId) => {
+                    const leftValue = formatAttributeValue(
+                      rowA.getValue<ParticipantAttributeValueType>(columnId),
+                      "block",
+                      attribute.uuid,
+                      blocks,
+                    );
+                    const rightValue = formatAttributeValue(
+                      rowB.getValue<ParticipantAttributeValueType>(columnId),
+                      "block",
+                      attribute.uuid,
+                      blocks,
+                    );
+
+                    return String(leftValue ?? "").localeCompare(
+                      String(rightValue ?? ""),
+                      locale,
+                    );
+                  }
+                : "auto",
         filterFn: (
           row: Row<FlattenedParticipant>,
           columnId: string,
@@ -186,16 +240,33 @@ export function createColumns(
           const rowValue = row.original[columnId] ?? null;
 
           // Multiselect case has to be handled separately
-          // We need to unwrap multiselect value from "v1,v2" to ["v1","v2"]
+
           if (rowValue !== null && attribute.type === "multiSelect") {
-            const rawValue = String(row.original[columnId]);
-            const normalized = rawValue
-              .replaceAll(/^{|}$/g, "")
-              .replaceAll('"', "");
-            const values = new Set(
-              normalized === "" ? [] : normalized.split(","),
+            const values = Array.isArray(rowValue)
+              ? rowValue
+              : [String(rowValue)];
+            const hasOtherValue = values.some((value) => {
+              return (
+                value.trim() !== "" &&
+                !(attribute.config.options ?? []).some(
+                  (option) => option.trim() === value.trim(),
+                )
+              );
+            });
+
+            return filterValue.some((value) =>
+              value === OTHER_VALUE_LABEL &&
+              attribute.config.allowOther === true
+                ? hasOtherValue
+                : values.includes(String(value)),
             );
-            return filterValue.some((value) => values.has(value as string));
+          }
+
+          if (rowValue !== null && attribute.type === "block") {
+            const values = Array.isArray(rowValue)
+              ? rowValue
+              : [String(rowValue)];
+            return filterValue.some((value) => values.includes(String(value)));
           }
 
           // Checkbox values are booleans from the backend, but strings after editing in the table
@@ -205,8 +276,23 @@ export function createColumns(
 
           // Special case when attribute of single select type is set empty
           // Check implementation of AttributeInput for explanation
-          if (rowValue === " " && filterValue.includes(null)) {
+          if (rowValue == null && filterValue.includes(null)) {
             return true;
+          }
+
+          if (attribute.type === "select") {
+            const isOtherValue =
+              attribute.config.allowOther === true &&
+              typeof rowValue === "string" &&
+              rowValue.trim() !== "" &&
+              !(attribute.config.options ?? []).some(
+                (option) => option.trim() === rowValue.trim(),
+              );
+
+            return (
+              (filterValue.includes(OTHER_VALUE_LABEL) && isOtherValue) ||
+              filterValue.includes(rowValue)
+            );
           }
 
           return filterValue.includes(rowValue);
@@ -215,6 +301,7 @@ export function createColumns(
           <div className="flex items-center gap-1">
             <FilterButton
               attributeType={attribute.type}
+              allowOther={attribute.config.allowOther}
               options_={attribute.config.options}
               blocks={blocks}
               column={info.column}

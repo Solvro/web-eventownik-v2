@@ -28,7 +28,7 @@ function Event({
   photoUrl: string | null;
   slug: string;
 }) {
-  const eventPhoto = photoUrl ?? "/assets/event-photo-placeholder.png";
+  const eventPhoto = photoUrl ?? "/event-photo-placeholder.png";
 
   const t = useTranslations("Homepage");
 
@@ -88,7 +88,7 @@ function Event({
     >
       <div className="divide-input container flex flex-col gap-12 xl:flex-row xl:gap-16">
         {/* Mobile view only */}
-        <div className="relative xl:hidden">
+        <Link href={`/${slug}`} className="relative block xl:hidden">
           <Image
             src={eventPhoto}
             alt={name}
@@ -103,7 +103,7 @@ function Event({
               {renderDate()}
             </p>
           </div>
-        </div>
+        </Link>
         {/* Changes for mobile view */}
         <div className="relative flex h-full w-full flex-row items-center gap-16">
           <div className="flex w-full flex-row gap-16">
@@ -142,13 +142,18 @@ function Event({
             </div>
           </div>
           {/* Desktop view only */}
-          <Image
-            src={eventPhoto}
-            alt={name}
-            className="absolute right-0 hidden aspect-video h-full w-auto translate-x-5/7 rounded-4xl object-cover shadow-lg transition xl:block xl:group-hover:translate-x-5/8 2xl:group-hover:translate-x-1/2"
-            width={1280}
-            height={720}
-          />
+          <Link
+            href={`/${slug}`}
+            className="absolute right-0 hidden aspect-video h-full w-auto translate-x-5/7 rounded-4xl shadow-lg transition xl:block xl:group-hover:translate-x-5/8 2xl:group-hover:translate-x-1/2"
+          >
+            <Image
+              src={eventPhoto}
+              alt={name}
+              className="h-full w-full rounded-4xl object-cover"
+              width={1280}
+              height={720}
+            />
+          </Link>
         </div>
       </div>
     </div>

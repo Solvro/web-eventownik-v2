@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { useParticipantsData } from "@/hooks/use-participants-data";
 import { useParticipantsTable } from "@/hooks/use-participants-table";
 import type { Attribute } from "@/types/attributes";
+import type { Block } from "@/types/blocks";
 import type { EventEmail } from "@/types/emails";
 import type { FlattenedParticipant, Participant } from "@/types/participant";
 
@@ -13,17 +14,19 @@ import { ParticipantTable } from "../core/participants-table";
 import { Providers } from "./providers";
 
 // Stable reference - a new array on each render would recreate columns and remount cells
-const BLOCKS: never[] = [];
+const EMPTY_BLOCKS: (Block | null)[] = [];
 const EVENT_UUID = "11111111-1111-4111-8111-111111111111";
 
 function TableWrapper({
   participants,
   attributes,
   emails,
+  blocks,
 }: {
   participants: Participant[];
   attributes: Attribute[];
   emails: EventEmail[];
+  blocks: (Block | null)[];
 }) {
   const {
     data,
@@ -35,7 +38,7 @@ function TableWrapper({
   const { table, globalFilter } = useParticipantsTable({
     data,
     attributes,
-    blocks: BLOCKS,
+    blocks,
     eventUuid: EVENT_UUID,
     onUpdateData: (rowIndex: number, value: FlattenedParticipant) => {
       setData((prev) =>
@@ -53,7 +56,7 @@ function TableWrapper({
         isQuerying={isQuerying}
         emails={emails}
         attributes={attributes}
-        blocks={BLOCKS}
+        blocks={blocks}
         deleteManyParticipants={async (ids) => {
           await deleteManyParticipants(ids);
           table.resetRowSelection();
@@ -68,6 +71,7 @@ export function renderTable(
   participants: Participant[],
   attributes: Attribute[],
   emails: EventEmail[] = [],
+  blocks: (Block | null)[] = EMPTY_BLOCKS,
 ) {
   const user = userEvent.setup();
 
@@ -76,6 +80,7 @@ export function renderTable(
       participants={participants}
       attributes={attributes}
       emails={emails}
+      blocks={blocks}
     />,
     { wrapper: Providers },
   );
