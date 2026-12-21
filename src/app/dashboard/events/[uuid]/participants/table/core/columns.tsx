@@ -124,7 +124,7 @@ function getBaseColumns(t: TableTranslator) {
           );
         }
         if (companionEmails != null && companionEmails !== "") {
-          const count = String(companionEmails).split(", ").length;
+          const count = companionEmails.split(", ").length;
           return (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -228,7 +228,7 @@ export function createColumns(
                       locale,
                     );
                   }
-                : undefined,
+                : "auto",
         filterFn: (
           row: Row<FlattenedParticipant>,
           columnId: string,
