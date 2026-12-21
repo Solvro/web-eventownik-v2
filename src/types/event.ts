@@ -17,11 +17,14 @@ export interface Event {
   organizerName: string | null;
   participantsLimit: number | null;
   contactEmail: string | null;
+  dataRecipients: string | null;
   photoUrl: string | null;
   isPublic: boolean;
   isVerified: boolean;
   isFeatured: boolean;
   /** Included only by the public event endpoint, with the attributes of the form definitions */
   registerForm?: PublicEventForm | null;
+  /** Included only by the public event endpoint */
+  registeredParticipantCount?: number;
   links: EventLink[];
 }

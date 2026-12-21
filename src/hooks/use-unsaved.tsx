@@ -60,13 +60,19 @@ function useUnsavedAtom<T>(atom: PrimitiveAtom<T> & WithInitialValue<T>) {
     enabled: disabled ? false : isDirty,
   });
 
-  const onConfirm = useCallback(() => {
+  const reset = useCallback(() => {
     setAtom(initialValue.current.init);
+  }, [setAtom, initialValue]);
+
+  const onConfirm = useCallback(() => {
+    reset();
     navGuard.accept();
-  }, [setAtom, navGuard, initialValue]);
+  }, [reset, navGuard]);
 
   return {
     isDirty,
+    /** Restores the initial value, so the atom is no longer dirty and the guard lets navigation through */
+    reset,
     isGuardActive: navGuard.active,
     onConfirm,
     onCancel: navGuard.reject,

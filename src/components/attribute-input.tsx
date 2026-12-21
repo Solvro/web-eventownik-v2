@@ -31,6 +31,7 @@ export function AttributeInput({
   field,
   isRequired = false,
   shouldCheckUserData = false,
+  groupBlockUuids,
 }: {
   attribute: PublicFormAttribute;
   userData?: PublicParticipant;
@@ -38,6 +39,8 @@ export function AttributeInput({
   field: ControllerRenderProps<FieldValues, string>;
   isRequired?: boolean;
   shouldCheckUserData?: boolean;
+  /** Blocks that stay selectable when full, because the group already has places in them */
+  groupBlockUuids?: string[];
 }) {
   const locale = useLocale();
   const t = useTranslations("Form");
@@ -289,6 +292,7 @@ export function AttributeInput({
               userData={userData}
               eventBlocks={rootBlock.children}
               maxSelections={attribute.config.maxSelections}
+              groupBlockUuids={groupBlockUuids}
             />
           ))}
         </>

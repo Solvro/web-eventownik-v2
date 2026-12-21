@@ -59,8 +59,8 @@ function getCreatedAtSortedOrder(
 }
 
 describe("Sorting", () => {
-  // The first four columns are fixed: select checkbox, row number, email, and registration date.
-  const TESTED_COLUMN_INDEX = 4;
+  // The first five columns are fixed: select checkbox, row number, email, companion and registration date.
+  const TESTED_COLUMN_INDEX = 5;
 
   afterEach(() => {
     cleanup();

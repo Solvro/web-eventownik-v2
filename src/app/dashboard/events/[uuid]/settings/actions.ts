@@ -111,6 +111,10 @@ export async function updateEvent(
           event.contactEmail == null || event.contactEmail === ""
             ? null
             : event.contactEmail,
+        dataRecipients:
+          event.dataRecipients == null || event.dataRecipients === ""
+            ? null
+            : event.dataRecipients,
         isPublic: event.isPublic,
         links: validLinks,
       }),
@@ -527,6 +531,7 @@ export async function deleteEvent(
     console.error("[deleteEvent] Network Error:", error);
     return { errors: [{ message: { key: "networkError" } }] };
   }
-  revalidatePath("/dashboard/events");
+  // No revalidatePath here: it would re-render the current page, which belongs to the deleted event,
+  // and its requests would fail with 403. The caller navigates to the events list, fetched anew
   return {}; // Return an empty object on success
 }

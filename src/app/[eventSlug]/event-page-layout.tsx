@@ -1,4 +1,5 @@
-import { Building2, Calendar1, CalendarX, MapPin } from "lucide-react";
+import { Building2, Calendar1, CalendarX, MapPin, Users } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import React, { ViewTransition } from "react";
 
@@ -30,6 +31,7 @@ export function EventPageLayout({
   children,
   variant = "landing",
 }: EventPageLayoutProps) {
+  const t = useTranslations("Event");
   const showForm = variant === "form";
   const { generalLinks } = parseLinks(event.links);
 
@@ -130,6 +132,16 @@ export function EventPageLayout({
                         <Building2 size={20} /> {event.organizerName}
                       </EventInfoDiv>
                     ) : null}
+                    <EventInfoDiv>
+                      <Users size={20} />{" "}
+                      <span className="sr-only">
+                        {t("registeredParticipants")}{" "}
+                      </span>
+                      {event.registeredParticipantCount ?? 0}
+                      {event.participantsLimit == null
+                        ? null
+                        : `/${String(event.participantsLimit)}`}
+                    </EventInfoDiv>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {generalLinks != null && generalLinks.length > 0
