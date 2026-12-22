@@ -65,49 +65,59 @@ export function FilterButton({
         })) ?? [];
     }
 
-    const filterValues =
-      (column.getFilterValue() as
-        | ParticipantAttributeValueType[]
-        | undefined) ?? [];
-
     options.push({ label: t("none"), value: null });
 
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant={filterValues.length === 0 ? "eventGhost" : "outline"}
-            size="icon"
-            aria-label={t("openFiltersMenu")}
-          >
-            <Filter strokeWidth={filterValues.length === 0 ? 2 : 3} />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          {options.map(({ label, value }) => {
-            return (
-              <DropdownMenuCheckboxItem
-                key={value === null ? "__null__" : label}
-                onSelect={(event) => {
-                  event.preventDefault();
-                }}
-                checked={filterValues.includes(value)}
-                onCheckedChange={(checked) => {
-                  const newFilterValues = checked
-                    ? [...filterValues, value]
-                    : filterValues.filter((_value) => _value !== value);
-                  column.setFilterValue(
-                    newFilterValues.length > 0 ? newFilterValues : [],
-                  );
-                }}
-              >
-                {label}
-              </DropdownMenuCheckboxItem>
-            );
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
+    return <FilterMenu column={column} options={options} />;
   }
   return null;
+}
+
+/** Filter dropdown that keeps the checked option values as the column's filter value */
+export function FilterMenu<TValue>({
+  column,
+  options,
+}: {
+  column: Column<FlattenedParticipant, TValue>;
+  options: { label: string; value: TValue }[];
+}) {
+  const t = useTranslations("Table");
+
+  const filterValues = (column.getFilterValue() as TValue[] | undefined) ?? [];
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant={filterValues.length === 0 ? "eventGhost" : "outline"}
+          size="icon"
+          aria-label={t("openFiltersMenu")}
+        >
+          <Filter strokeWidth={filterValues.length === 0 ? 2 : 3} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        {options.map(({ label, value }) => {
+          return (
+            <DropdownMenuCheckboxItem
+              key={value === null ? "__null__" : label}
+              onSelect={(event) => {
+                event.preventDefault();
+              }}
+              checked={filterValues.includes(value)}
+              onCheckedChange={(checked) => {
+                const newFilterValues = checked
+                  ? [...filterValues, value]
+                  : filterValues.filter((_value) => _value !== value);
+                column.setFilterValue(
+                  newFilterValues.length > 0 ? newFilterValues : [],
+                );
+              }}
+            >
+              {label}
+            </DropdownMenuCheckboxItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

@@ -25,6 +25,32 @@ function getFilterButtonPopup(header: HTMLElement) {
   });
 }
 
+/** Renders the text case participants with the last one as the first one's companion */
+function renderWithCompanion() {
+  const [main, other, companion] = textCaseData.participants;
+  const participants = [
+    {
+      ...main,
+      companions: [{ uuid: companion.uuid, email: companion.email }],
+    },
+    other,
+    { ...companion, companionOf: { uuid: main.uuid, email: main.email } },
+  ];
+  const rendered = renderTable(participants, textCaseData.attributes);
+  const toggleOption = async (name: string) => {
+    await rendered.user.click(
+      getFilterButtonPopup(
+        screen.getByRole("columnheader", { name: /osoba towarzysząca/i }),
+      ),
+    );
+    await rendered.user.click(
+      getByRole(screen.getByRole("menu"), "menuitemcheckbox", { name }),
+    );
+    await rendered.user.keyboard("{Escape}");
+  };
+  return { ...rendered, participants, toggleOption };
+}
+
 describe("Filtering", () => {
   beforeEach(() => {
     cleanup();
@@ -167,6 +193,34 @@ describe("Filtering", () => {
       expect(getDataRows().length).toBe(participants.length);
     },
   );
+
+  describe("companion filter", () => {
+    it("should filter rows by main and companion participants", async () => {
+      const { getDataRows, participants, toggleOption } = renderWithCompanion();
+
+      expect(getDataRows().length).toBe(participants.length);
+
+      await toggleOption("Osoba rejestrująca");
+      expect(getDataRows().length).toBe(2);
+      expect(screen.queryByText(participants[2].email)).toBeNull();
+
+      await toggleOption("Osoba rejestrująca");
+      await toggleOption("Osoba towarzysząca");
+      expect(getDataRows().length).toBe(1);
+      expect(screen.getByText(participants[2].email)).toBeVisible();
+
+      await toggleOption("Osoba towarzysząca");
+      expect(getDataRows().length).toBe(participants.length);
+    });
+
+    it("should not match companion roles in global search", async () => {
+      const { user, getDataRows, globalSearchInput } = renderWithCompanion();
+
+      await user.type(globalSearchInput, "companion");
+
+      expect(getDataRows().length).toBe(0);
+    });
+  });
 
   it("should reset all column filters", async () => {
     const { participants, attributes } = selectAndMultiselectTestCaseData;
