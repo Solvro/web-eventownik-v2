@@ -19,13 +19,25 @@ import type {
 } from "@/types/participant";
 
 import { EditParticipantButton } from "../components/buttons/edit-button";
-import { FilterButton } from "../components/buttons/filter-button";
+import { FilterButton, FilterMenu } from "../components/buttons/filter-button";
 import { EditableCell } from "../components/table-ui/editable-cell";
 import { SortHeader } from "../components/table-ui/sort-header";
 
 const columnHelper = createColumnHelper<FlattenedParticipant>();
 
 type TableTranslator = ReturnType<typeof UseTranslations<"Table">>;
+
+/** Whether a participant came alone, brought companions or is someone's companion */
+type CompanionRole = "solo" | "withCompanions" | "companion";
+
+function getCompanionRole(row: FlattenedParticipant): CompanionRole {
+  if (row.companionOfEmail != null) {
+    return "companion";
+  }
+  return row.companionEmails != null && row.companionEmails !== ""
+    ? "withCompanions"
+    : "solo";
+}
 
 function getBaseColumns(t: TableTranslator) {
   return [
@@ -80,14 +92,36 @@ function getBaseColumns(t: TableTranslator) {
       header: (info) => <SortHeader info={info} name={t("columnEmailTitle")} />,
       cell: (info) => <EditableCell info={info} />,
     }),
-    columnHelper.display({
+    columnHelper.accessor(getCompanionRole, {
       id: "companion",
       size: 190,
       minSize: 140,
       maxSize: 320,
       meta: { name: t("columnCompanionTitle") },
-      header: t("columnCompanionTitle"),
       enableSorting: false,
+      // The role values are internal, searching for them would match every row
+      enableGlobalFilter: false,
+      filterFn: (row, columnId, filterValue: CompanionRole[]) =>
+        filterValue.length === 0 ||
+        filterValue.includes(row.getValue<CompanionRole>(columnId)),
+      header: (info) => (
+        <div className="flex items-center gap-1">
+          <FilterMenu
+            column={info.column}
+            options={[
+              { label: t("filterWithoutCompanion"), value: "solo" },
+              {
+                label: t("filterWithCompanion"),
+                value: "withCompanions",
+              },
+              { label: t("filterCompanionParticipant"), value: "companion" },
+            ]}
+          />
+          <span className="min-w-0 flex-1 truncate">
+            {t("columnCompanionTitle")}
+          </span>
+        </div>
+      ),
       cell: ({ row }) => {
         const { companionOfEmail, companionEmails } = row.original;
         if (companionOfEmail != null) {

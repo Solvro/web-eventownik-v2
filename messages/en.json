@@ -973,6 +973,9 @@
     "columnCompanionTitle": "Companion",
     "companionOf": "Companion of {email}",
     "withCompanions": "+{count, plural, one {# companion} other {# companions}}",
+    "filterWithoutCompanion": "Without a companion",
+    "filterWithCompanion": "With a companion",
+    "filterCompanionParticipant": "Companion",
     "columnGdprConsentTitle": "GDPR consent",
     "noGdprConsent": "None"
   },
