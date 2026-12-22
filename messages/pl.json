@@ -972,7 +972,8 @@
     "columnCompanionTitle": "Osoba towarzysząca",
     "companionOf": "Towarzyszy: {email}",
     "withCompanions": "+{count, plural, one {# osoba towarzysząca} few {# osoby towarzyszące} many {# osób towarzyszących} other {# osoby towarzyszącej}}",
-    "filterMainParticipant": "Osoba rejestrująca",
+    "filterWithoutCompanion": "Bez osoby towarzyszącej",
+    "filterWithCompanion": "Z osobą towarzyszącą",
     "filterCompanionParticipant": "Osoba towarzysząca",
     "columnGdprConsentTitle": "Zgoda RODO",
     "noGdprConsent": "Brak"

@@ -25,7 +25,7 @@ function getFilterButtonPopup(header: HTMLElement) {
   });
 }
 
-/** Renders the text case participants with the last one as the first one's companion */
+/** Renders the text case participants: the first brings the last as a companion, the second comes alone */
 function renderWithCompanion() {
   const [main, other, companion] = textCaseData.participants;
   const participants = [
@@ -195,22 +195,36 @@ describe("Filtering", () => {
   );
 
   describe("companion filter", () => {
-    it("should filter rows by main and companion participants", async () => {
+    it.each([
+      { option: "Z osobą towarzyszącą", participantIndex: 0 },
+      { option: "Bez osoby towarzyszącej", participantIndex: 1 },
+      { option: "Osoba towarzysząca", participantIndex: 2 },
+    ])(
+      "should show only matching rows for the $option option",
+      async ({ option, participantIndex }) => {
+        const { getDataRows, participants, toggleOption } =
+          renderWithCompanion();
+
+        expect(getDataRows().length).toBe(participants.length);
+
+        await toggleOption(option);
+        const rows = getDataRows();
+        expect(rows.length).toBe(1);
+        expect(rows[0]).toHaveTextContent(participants[participantIndex].email);
+
+        await toggleOption(option);
+        expect(getDataRows().length).toBe(participants.length);
+      },
+    );
+
+    it("should combine options to show only registering participants", async () => {
       const { getDataRows, participants, toggleOption } = renderWithCompanion();
 
-      expect(getDataRows().length).toBe(participants.length);
+      await toggleOption("Z osobą towarzyszącą");
+      await toggleOption("Bez osoby towarzyszącej");
 
-      await toggleOption("Osoba rejestrująca");
       expect(getDataRows().length).toBe(2);
       expect(screen.queryByText(participants[2].email)).toBeNull();
-
-      await toggleOption("Osoba rejestrująca");
-      await toggleOption("Osoba towarzysząca");
-      expect(getDataRows().length).toBe(1);
-      expect(screen.getByText(participants[2].email)).toBeVisible();
-
-      await toggleOption("Osoba towarzysząca");
-      expect(getDataRows().length).toBe(participants.length);
     });
 
     it("should not match companion roles in global search", async () => {
