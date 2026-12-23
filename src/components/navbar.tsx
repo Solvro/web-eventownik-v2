@@ -65,7 +65,7 @@ export function Navbar({ authButton }: { authButton: React.ReactNode }) {
                       : sidebarT("openSidebar")
                   }
                   onClick={toggleSideBar}
-                  className={"my-auto"}
+                  className={"my-auto hidden sm:inline-flex"}
                 >
                   {isSideBarOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
                 </Button>
