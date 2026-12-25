@@ -49,7 +49,6 @@ export default async function ParticipantPage({
         eventUuid={uuid}
         blocks={blocks}
         participantUuid={participantUuid}
-        className="max-w-4xl"
       />
     </div>
   );

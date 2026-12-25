@@ -126,7 +126,7 @@ export function AttributeBlocksWrapper({
       {isMultiple ? (
         <div
           className={cn(
-            "mt-4 grid gap-4",
+            "mt-4 grid gap-4 @xl/participant:grid-cols-2",
             eventBlocks.length >= 3 && "w-full xl:min-w-xl xl:grid-cols-2",
           )}
         >
@@ -178,7 +178,7 @@ export function AttributeBlocksWrapper({
           onValueChange={field.onChange}
           defaultValue={String(field.value)}
           className={cn(
-            "mt-4",
+            "mt-4 @xl/participant:grid-cols-2",
             eventBlocks.length >= 3 && "w-full xl:min-w-xl xl:grid-cols-2",
           )}
         >

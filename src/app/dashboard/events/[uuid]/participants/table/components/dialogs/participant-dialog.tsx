@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import type { Block } from "@/types/blocks";
 import type { FormDefinition } from "@/types/forms";
 import type { Participant, PublicParticipant } from "@/types/participant";
@@ -119,7 +118,6 @@ interface ParticipantFormContentProps {
    */
   participantUuid?: string;
   onSuccess?: () => void;
-  className?: string;
 }
 
 export function ParticipantFormContent({
@@ -127,7 +125,6 @@ export function ParticipantFormContent({
   blocks,
   participantUuid,
   onSuccess,
-  className,
 }: ParticipantFormContentProps) {
   const t = useTranslations("Table");
   const queryClient = useQueryClient();
@@ -231,7 +228,7 @@ export function ParticipantFormContent({
       : getInitialValues(participantDetails, formDefinitions);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container/participant flex w-full max-w-2xl flex-col gap-4">
       {hasSkippedAttributes ? (
         <p className="text-muted-foreground w-full text-sm">
           {t("addParticipantSkippedAttributes")}
@@ -243,10 +240,7 @@ export function ParticipantFormContent({
         eventBlocks={eventBlocks}
         includeEmail
         withCaptcha={false}
-        className={cn(
-          "grid max-w-none gap-4 space-y-0 sm:grid-cols-2",
-          className,
-        )}
+        className="max-w-none"
         submitLabel={t("save")}
         editMode={isEditMode}
         userData={
@@ -255,7 +249,7 @@ export function ParticipantFormContent({
             : toUserData(participantDetails, formDefinitions, eventUuid)
         }
         initialValues={initialValues}
-        header={
+        registrationDateTime={
           participantDetails == null ? null : (
             <RegistrationDateTime createdAt={participantDetails.createdAt} />
           )
@@ -300,7 +294,7 @@ export function AddParticipantDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden sm:max-h-[80vh] sm:max-w-3xl"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden sm:max-h-[80vh] sm:max-w-2xl"
         onOpenAutoFocus={(event) => {
           // Default autofocus lands on the required-field tooltip trigger and opens it
           event.preventDefault();

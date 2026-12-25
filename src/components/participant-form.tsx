@@ -38,18 +38,9 @@ import {
   getSchemaObjectForPublicAttributes,
   legacyTranslate,
 } from "@/lib/utils";
-import type { AttributeType } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
 import type { FormDefinition } from "@/types/forms";
 import type { PublicParticipant } from "@/types/participant";
-
-// Fields that take the full form width when the form uses a multi-column grid
-const WIDE_ATTRIBUTE_TYPES = new Set<AttributeType>([
-  "textArea",
-  "block",
-  "file",
-  "drawing",
-]);
 
 function getFieldErrorMessage(
   errors: FieldErrors,
@@ -93,10 +84,7 @@ interface ParticipantFormProps {
    * Values that override the defaults derived from `userData`
    */
   initialValues?: Record<string, unknown>;
-  /**
-   * Content rendered at the top of the form, above the fields
-   */
-  header?: ReactNode;
+  registrationDateTime?: ReactNode;
   /**
    * Overrides the default submit button label
    */
@@ -114,7 +102,7 @@ export function ParticipantForm({
   withCaptcha = true,
   onSuccess,
   initialValues,
-  header,
+  registrationDateTime,
   submitLabel,
   className,
 }: ParticipantFormProps) {
@@ -367,8 +355,6 @@ export function ParticipantForm({
         onSubmit={form.handleSubmit(handleFormSubmit)}
         className={cn("w-full max-w-sm space-y-4", className)}
       >
-        {header}
-
         {includeEmail ? (
           <FormField
             control={form.control}
@@ -403,6 +389,8 @@ export function ParticipantForm({
           />
         ) : null}
 
+        {registrationDateTime}
+
         {sortedFormDefinitions.map((formDefinition) => {
           return (
             <FormField
@@ -410,12 +398,7 @@ export function ParticipantForm({
               control={form.control}
               name={formDefinition.attribute.uuid}
               render={({ field }) => (
-                <FormItem
-                  className={cn(
-                    WIDE_ATTRIBUTE_TYPES.has(formDefinition.attribute.type) &&
-                      "sm:col-span-2",
-                  )}
-                >
+                <FormItem>
                   <div
                     className={cn(
                       formDefinition.attribute.type === "checkbox" &&
@@ -499,7 +482,7 @@ export function ParticipantForm({
         })}
 
         {form.formState.errors.root?.message != null && (
-          <FormMessage className="text-center text-sm whitespace-break-spaces text-red-500 sm:col-span-2">
+          <FormMessage className="text-center text-sm whitespace-break-spaces text-red-500">
             {form.formState.errors.root.message}
           </FormMessage>
         )}
@@ -524,7 +507,7 @@ export function ParticipantForm({
           <Button
             type="button"
             variant="destructive"
-            className="sticky bottom-4 w-full shadow-lg sm:col-span-2 md:bottom-0"
+            className="sticky bottom-4 w-full shadow-lg md:bottom-0"
             onClick={(event) => {
               // React reuses this button's DOM node for the submit button, so without this
               // the click would also submit the form once the button re-renders
@@ -541,7 +524,7 @@ export function ParticipantForm({
             type="submit"
             variant="eventDefault"
             disabled={form.formState.isSubmitting || isAwaitingCaptcha}
-            className="sticky bottom-4 w-full shadow-lg sm:col-span-2 md:bottom-0"
+            className="sticky bottom-4 w-full max-w-sm shadow-lg md:bottom-0"
             style={{ viewTransitionName: "register-button" }}
           >
             {form.formState.isSubmitting ? (
