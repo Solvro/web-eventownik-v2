@@ -60,7 +60,10 @@ function EventFormEditForm({
       ),
       isFirstForm,
       isOpen: formToEdit.isOpen,
+      closeOnParticipantsLimit: formToEdit.closeOnParticipantsLimit,
       openCondition: formToEdit.openCondition,
+      allowCompanions: formToEdit.allowCompanions,
+      maxCompanions: formToEdit.maxCompanions,
     },
   });
   const { toast } = useToast();
@@ -124,7 +127,12 @@ function EventFormEditForm({
         onCancel={onCancel}
         onConfirm={onConfirm}
       />
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="space-y-8"
+        // The schema validates the fields, with translated messages
+        noValidate
+      >
         <div className="flex max-w-xl flex-col gap-8">
           <GeneralInfoForm />
           <AttributesReorder

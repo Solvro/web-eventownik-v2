@@ -67,7 +67,8 @@ function getCreatedAtSortedOrder(
 describe("Sorting", () => {
   // In current implementation first 4 columns are fixed:
   // Select checkbox | No. | Registration date | Email
-  const TESTED_COLUMN_INDEX = 4;
+  // select, no, email, companion, createdAt, then the first attribute column
+  const TESTED_COLUMN_INDEX = 5;
 
   afterEach(() => {
     cleanup();

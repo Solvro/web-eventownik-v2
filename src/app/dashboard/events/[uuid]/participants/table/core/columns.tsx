@@ -1,8 +1,15 @@
 import type { Row } from "@tanstack/react-table";
 import { createColumnHelper } from "@tanstack/react-table";
+import { format } from "date-fns";
 import type { useTranslations as UseTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { legacyTranslate } from "@/lib/utils";
 import type { Attribute } from "@/types/attributes";
 import type { Block } from "@/types/blocks";
@@ -12,13 +19,25 @@ import type {
 } from "@/types/participant";
 
 import { EditParticipantButton } from "../components/buttons/edit-button";
-import { FilterButton } from "../components/buttons/filter-button";
+import { FilterButton, FilterMenu } from "../components/buttons/filter-button";
 import { EditableCell } from "../components/table-ui/editable-cell";
 import { SortHeader } from "../components/table-ui/sort-header";
 
 const columnHelper = createColumnHelper<FlattenedParticipant>();
 
 type TableTranslator = ReturnType<typeof UseTranslations<"Table">>;
+
+/** Whether a participant came alone, brought companions or is someone's companion */
+type CompanionRole = "solo" | "withCompanions" | "companion";
+
+function getCompanionRole(row: FlattenedParticipant): CompanionRole {
+  if (row.companionOfEmail != null) {
+    return "companion";
+  }
+  return row.companionEmails != null && row.companionEmails !== ""
+    ? "withCompanions"
+    : "solo";
+}
 
 function getBaseColumns(t: TableTranslator) {
   return [
@@ -73,6 +92,70 @@ function getBaseColumns(t: TableTranslator) {
       header: (info) => <SortHeader info={info} name={t("columnEmailTitle")} />,
       cell: (info) => <EditableCell info={info} />,
     }),
+    columnHelper.accessor(getCompanionRole, {
+      id: "companion",
+      size: 190,
+      minSize: 140,
+      maxSize: 320,
+      meta: { name: t("columnCompanionTitle") },
+      enableSorting: false,
+      // The role values are internal, searching for them would match every row
+      enableGlobalFilter: false,
+      filterFn: (row, columnId, filterValue: CompanionRole[]) =>
+        filterValue.length === 0 ||
+        filterValue.includes(row.getValue<CompanionRole>(columnId)),
+      header: (info) => (
+        <div className="flex items-center gap-1">
+          <FilterMenu
+            column={info.column}
+            options={[
+              { label: t("filterWithoutCompanion"), value: "solo" },
+              {
+                label: t("filterWithCompanion"),
+                value: "withCompanions",
+              },
+              { label: t("filterCompanionParticipant"), value: "companion" },
+            ]}
+          />
+          <span className="min-w-0 flex-1 truncate">
+            {t("columnCompanionTitle")}
+          </span>
+        </div>
+      ),
+      cell: ({ row }) => {
+        const { companionOfEmail, companionEmails } = row.original;
+        if (companionOfEmail != null) {
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="secondary" className="max-w-full justify-start">
+                  <span className="truncate">
+                    {t("companionOf", { email: companionOfEmail })}
+                  </span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                {t("companionOf", { email: companionOfEmail })}
+              </TooltipContent>
+            </Tooltip>
+          );
+        }
+        if (companionEmails != null && companionEmails !== "") {
+          const count = companionEmails.split(", ").length;
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline">
+                  {t("withCompanions", { count })}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>{companionEmails}</TooltipContent>
+            </Tooltip>
+          );
+        }
+        return null;
+      },
+    }),
     columnHelper.accessor("createdAt", {
       size: 160,
       minSize: 160,
@@ -84,6 +167,28 @@ function getBaseColumns(t: TableTranslator) {
       cell: (info) => info.getValue(),
     }),
   ];
+}
+
+/** Separate function from `getBaseColumns` so that its added last */
+function getGdprConsentColumn(t: TableTranslator) {
+  return columnHelper.accessor("gdprConsentAt", {
+    size: 160,
+    minSize: 120,
+    maxSize: 240,
+    meta: { name: t("columnGdprConsentTitle") },
+    sortingFn: "alphanumeric",
+    header: (info) => (
+      <SortHeader info={info} name={t("columnGdprConsentTitle")} />
+    ),
+    cell: (info) => {
+      const consentAt = info.getValue();
+      return consentAt == null ? (
+        <span className="text-muted-foreground">{t("noGdprConsent")}</span>
+      ) : (
+        format(new Date(consentAt), "dd.MM.yyyy HH:mm")
+      );
+    },
+  });
 }
 
 export function createColumns(
@@ -175,5 +280,10 @@ export function createColumns(
     enableResizing: false,
   });
 
-  return [...getBaseColumns(t), ...attributeColumns, editColumn];
+  return [
+    ...getBaseColumns(t),
+    ...attributeColumns,
+    getGdprConsentColumn(t),
+    editColumn,
+  ];
 }

@@ -127,7 +127,7 @@ export function useParticipantsTable({
     },
 
     initialState: {
-      columnVisibility: { id: false },
+      columnVisibility: { id: false, gdprConsentAt: false },
     },
     enableMultiSort: true,
   });

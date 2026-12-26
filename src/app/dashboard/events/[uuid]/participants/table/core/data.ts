@@ -18,8 +18,14 @@ export function flattenParticipant(
     uuid: participant.uuid,
     email: participant.email,
     createdAt: participant.createdAt,
+    gdprConsent: participant.gdprConsent,
+    gdprConsentAt: participant.gdprConsentAt,
     mode: "view",
     wasExpanded,
+    companionOfEmail: participant.companionOf?.email ?? null,
+    companionEmails: (participant.companions ?? [])
+      .map((companion) => companion.email)
+      .join(", "),
   };
 
   for (const attribute of participant.attributes) {
