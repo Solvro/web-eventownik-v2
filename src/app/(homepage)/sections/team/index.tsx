@@ -37,6 +37,12 @@ const team: TeamMember[] = [
     url: "https://github.com/ViktoriyaKazak",
   },
   {
+    name: "Kamil Ramocki",
+    roles: ["Backend Developer", "Project Manager"],
+    image: "/assets/landing/team/kamil-ramocki.jpg",
+    url: "https://www.linkedin.com/in/kamil-ramocki",
+  },
+  {
     name: "Maciej Talarczyk",
     roles: ["UI/UX Designer"],
     image: "/assets/landing/team/maciej-talarczyk.jpg",
@@ -68,12 +74,6 @@ const team: TeamMember[] = [
     image:
       "https://cms.solvro.pl/assets/61d09895-a511-478c-aa5a-b144fa0d1278?key=member",
     url: "https://github.com/pb3dpb3d",
-  },
-  {
-    name: "Kamil Ramocki",
-    roles: ["Backend Developer"],
-    image: "/assets/landing/team/kamil-ramocki.jpg",
-    url: "https://github.com/kamilramocki",
   },
   {
     name: "Piotr Hirkyj",
@@ -278,6 +278,55 @@ const team: TeamMember[] = [
     roles: ["Marketing Coordinator"],
     image: "/assets/landing/team/daria-totoszko.jpg",
     url: "https://github.com/DariaTotoszko",
+  },
+  {
+    name: "Bartłomiej Klimek",
+    roles: ["Frontend Developer"],
+    image: "/assets/landing/team/bartlomiej-klimek.jpg",
+    url: "https://github.com/Qnsay0",
+  },
+  {
+    name: "Oliwia Wolińska",
+    roles: ["Backend Developer"],
+    url: "https://github.com/niliby",
+  },
+  {
+    name: "Antek Pszenica",
+    roles: ["Backend Developer"],
+    url: "https://github.com/tosiek47",
+  },
+  {
+    name: "Miron Wojewoda",
+    roles: ["Backend Developer"],
+    url: "https://github.com/MajR0N",
+  },
+  {
+    name: "Kacper Lebiedziński",
+    roles: ["Frontend Developer", "Backend Developer"],
+    image: "/assets/landing/team/kacper-lebiedziński.png",
+    url: "https://github.com/KLTPL",
+  },
+  {
+    name: "Sviatoslav Senchuk",
+    roles: ["Backend Developer"],
+    url: "https://github.com/juliphy",
+  },
+  {
+    name: "Mikołaj Michalak",
+    roles: ["Frontend Developer"],
+    image: "/assets/landing/team/mikolaj-michalak.jpg",
+    url: "https://github.com/Majkan1",
+  },
+  {
+    name: "Marzena Rykała",
+    roles: ["UI/UX Designer"],
+    url: "https://linktr.ee/mrykala14",
+  },
+  {
+    name: "Mateusz Ojewski",
+    roles: ["Backend Developer"],
+    image: "/assets/landing/team/mateusz-ojewski.jpg",
+    url: "https://github.com/mojewski",
   },
 ];
 

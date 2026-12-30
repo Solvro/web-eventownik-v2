@@ -34,7 +34,7 @@ export function Member({ member }: { member: TeamMember }) {
         alt={member.name}
         width={500}
         height={500}
-        className="aspect-square h-auto w-full max-w-12 rounded-full sm:max-w-20"
+        className="aspect-square h-auto w-full max-w-12 rounded-full object-cover sm:max-w-20"
       />
       <AnimatePresence>
         {isHovered ? (
@@ -55,7 +55,7 @@ export function Member({ member }: { member: TeamMember }) {
                 alt={member.name}
                 width={500}
                 height={500}
-                className="size-16 rounded-full sm:size-20"
+                className="size-16 rounded-full object-cover sm:size-20"
               />
             </motion.div>
             <motion.div
