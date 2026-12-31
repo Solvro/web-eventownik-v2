@@ -184,6 +184,7 @@
     "duplicate": "Duplikuj",
     "resourceDuplicated": "Zduplikowano {resourceType}",
     "resourceDuplicatedWithName": "Utworzono kopię: {resourceType} ''{resourceName}''",
+    "resourceDuplicatedWithWarnings": "Zduplikowano {resourceType}, ale nie wszystko zostało skopiowane",
     "resourceDuplicateFailed": "Nie udało się zduplikować: {resourceType}!",
     "resourceDuplicating": "Trwa duplikowanie: {resourceType}",
     "resourceDuplicatingDescription": "Tworzenie kopii ''{resourceName}'' może chwilę potrwać",

@@ -185,6 +185,7 @@
     "duplicate": "Duplicate",
     "resourceDuplicated": "{resourceType} has been duplicated",
     "resourceDuplicatedWithName": "Created a copy of {resourceType} ''{resourceName}''",
+    "resourceDuplicatedWithWarnings": "{resourceType} duplicated, but not everything was copied",
     "resourceDuplicateFailed": "Failed to duplicate {resourceType}!",
     "resourceDuplicating": "Duplicating {resourceType}…",
     "resourceDuplicatingDescription": "Copying ''{resourceName}'' may take a moment",

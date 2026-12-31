@@ -86,8 +86,13 @@ describe("DuplicateResourceButton", () => {
     });
 
     expect(
-      await screen.findByText("Event has been duplicated"),
+      await screen.findByText(
+        "Event duplicated, but not everything was copied",
+      ),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Event has been duplicated"),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText(
         enMessages.Dashboard.formCopyWarning.replace("{name}", "Signup"),
