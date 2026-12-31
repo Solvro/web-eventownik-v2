@@ -38,6 +38,27 @@ export interface EventEmailParticipantData {
   sendBy: string | null;
 }
 
+/** A file sent with every email made from the template */
+export interface EmailAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  /** Size in bytes */
+  size: number;
+}
+
+/** An attachment on the list in the template form */
+export interface EmailAttachmentItem {
+  /** Identifies the item on the list also before it has an `id` */
+  key: string;
+  /** Id of a saved attachment or token of a new one, `null` while the file is uploading */
+  id: string | null;
+  name: string;
+  size: number;
+  /** Set for files added in this form, needed to upload the file again when the token expires */
+  file?: File;
+}
+
 /**
  * Data about a single email when fetching a single email. Does not have the `meta` field but has `content` and `schema`
  */
@@ -45,6 +66,7 @@ export interface SingleEventEmail extends Omit<EventEmail, "meta"> {
   content: string;
   /** Puck editor data, `null` for emails created with the simple form */
   schema: PuckData | null;
+  attachments: EmailAttachment[];
 }
 
 export interface UpdateEventEmailPayload {
@@ -56,4 +78,9 @@ export interface UpdateEventEmailPayload {
   /** UUID of the form for the `FORM_FILLED` trigger, sent as `triggerConfig.formUuid` */
   triggerValue: string | null;
   triggerValue2?: string | null;
+  /**
+   * The complete list of attachments: the ones left out are deleted.
+   * Leave `undefined` to keep the current ones
+   */
+  attachmentIds?: string[];
 }

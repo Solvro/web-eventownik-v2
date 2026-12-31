@@ -212,6 +212,7 @@
     "formCopyWarning": "Nie udało się skopiować formularza {name}",
     "emailsFetchWarning": "Nie udało się pobrać szablonów maili",
     "emailCopyWarning": "Nie udało się skopiować szablonu maila {name}",
+    "emailAttachmentsCopyWarning": "Załączniki szablonu maila {name} nie zostały skopiowane. Dodaj je ponownie w nowym wydarzeniu",
     "coOrganizerAddWarning": "Nie udało się dodać współorganizatora {email}. Możesz dodać go później w ustawieniach",
     "coOrganizerAddError": "Wystąpił błąd podczas dodawania współorganizatora {email}. Możesz dodać go później w ustawieniach",
     "attributeAddWarning": "Nie udało się dodać atrybutu {name}. Możesz dodać go później w ustawieniach",
@@ -341,6 +342,20 @@
     "disclaimer": "Po utworzeniu szablonu danego typu, nie będzie możliwości jego zmiany",
     "loadingEditor": "Ładowanie edytora...",
     "createTemplate": "Stwórz szablon"
+  },
+  "EmailAttachments": {
+    "title": "Załączniki",
+    "limits": "Maksymalnie {maxCount, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}, do {maxFileSize} MB każdy i {maxTotalSize} MB łącznie. Dozwolone typy: PDF, JPG, PNG, WebP, DOC, DOCX.",
+    "add": "Dodaj pliki",
+    "chooseFiles": "Wybierz pliki załączników",
+    "uploading": "Wgrywanie pliku {name}",
+    "remove": "Usuń załącznik {name}",
+    "errorsLabel": "Błędy załączników",
+    "invalidType": "{name}: niedozwolony typ pliku lub uszkodzony plik",
+    "fileTooLarge": "{name}: plik jest większy niż {maxFileSize} MB",
+    "tooManyFiles": "{name}: szablon może mieć maksymalnie {maxCount, plural, one {# załącznik} few {# załączniki} many {# załączników} other {# załącznika}}",
+    "totalTooLarge": "{name}: łączny rozmiar załączników przekroczyłby {maxTotalSize} MB",
+    "uploadFailed": "{name}: nie udało się wgrać pliku. Spróbuj ponownie"
   },
   "EmailHistoryTable": {
     "searchPlaceholder": "Szukaj w historii",
@@ -540,6 +555,8 @@
     "maxFileSize": "Maksymalny rozmiar pliku to {maxSize} MB",
     "unauthorized": "Brak autoryzacji",
     "httpError": "Błąd {status} {statusText}",
+    "attachmentsUploadFailed": "Nie udało się wgrać części załączników. Sprawdź listę załączników i spróbuj ponownie.",
+    "attachmentsRejected": "Załączniki zostały odrzucone. Mogły wygasnąć albo przekroczyć limit. Usuń je i dodaj ponownie.",
     "invalidEmailUuid": "Nieprawidłowy identyfikator maila",
     "invalidIdentifier": "Nieprawidłowe UUID zasobu",
     "formClosingMethod": "Sposób zamknięcia formularza",

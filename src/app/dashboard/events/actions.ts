@@ -453,6 +453,14 @@ export async function duplicateEvent(eventUuid: string) {
         `[duplicateEvent] Failed to copy email ${email.name}:`,
         await response.text(),
       );
+      continue;
+    }
+    // The API doesn't let us download attachments, so they can't be uploaded to the copy
+    if (email.attachments.length > 0) {
+      warnings.push({
+        key: "emailAttachmentsCopyWarning",
+        values: { name: email.name },
+      });
     }
   }
 

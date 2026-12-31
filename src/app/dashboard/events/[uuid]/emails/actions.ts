@@ -37,7 +37,30 @@ function getEmailTemplateBody(template: UpdateEventEmailPayload) {
     ...(template.schema != null && {
       schema: JSON.parse(template.schema) as unknown,
     }),
+    ...(template.attachmentIds !== undefined && {
+      attachmentIds: template.attachmentIds,
+    }),
   };
+}
+
+/** Returns the error to show when the backend refused to save a template */
+function getSaveError(
+  template: UpdateEventEmailPayload,
+  response: Response,
+  body: unknown,
+) {
+  // The message is the only thing that tells rejected attachments from other validation errors
+  const areAttachmentsRejected =
+    response.status === 400 &&
+    template.attachmentIds !== undefined &&
+    /attachment/i.test(JSON.stringify(body));
+
+  return areAttachmentsRejected
+    ? { key: "attachmentsRejected" as EventDetailsKey }
+    : {
+        key: "httpError" as EventDetailsKey,
+        values: { status: response.status, statusText: response.statusText },
+      };
 }
 
 async function getForeignTagsError(
@@ -119,13 +142,7 @@ export async function createEventEmail(data: {
     );
     return {
       success: false,
-      error: {
-        key: "httpError" as EventDetailsKey,
-        values: {
-          status: response.status,
-          statusText: response.statusText,
-        },
-      },
+      error: getSaveError(data.emailTemplate, response, error),
     };
   }
 
@@ -182,13 +199,7 @@ export async function updateEventEmail(data: {
     );
     return {
       success: false,
-      error: {
-        key: "httpError" as EventDetailsKey,
-        values: {
-          status: response.status,
-          statusText: response.statusText,
-        },
-      },
+      error: getSaveError(data.emailTemplate, response, error),
     };
   }
 

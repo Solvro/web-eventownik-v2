@@ -3,10 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader, Save, Text, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { WysiwygEditor } from "@/components/editor";
+import { EmailAttachmentsField } from "@/components/email-attachments-field";
 import { TriggerTypeExplanation } from "@/components/trigger-type-explanation";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,9 +29,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UnsavedChangesAlert } from "@/components/unsaved-changes-alert";
+import { useEmailAttachments } from "@/hooks/use-email-attachments";
 import { useToast } from "@/hooks/use-toast";
 import { useUnsavedForm } from "@/hooks/use-unsaved";
 import { translateOrFallback } from "@/i18n/utils";
+import { toEmailAttachmentItems } from "@/lib/email-attachments";
 import { EMAIL_TRIGGERS } from "@/lib/emails";
 import {
   getAttributeTags,
@@ -225,11 +229,31 @@ function EventEmailEditForm({
   });
   const { toast } = useToast();
 
+  const [attachmentItems, setAttachmentItems] = useState(() =>
+    toEmailAttachmentItems(emailToEdit.attachments),
+  );
+  const attachments = useEmailAttachments({
+    eventUuid,
+    items: attachmentItems,
+    setItems: setAttachmentItems,
+    savedAttachments: emailToEdit.attachments,
+  });
+
   const { isGuardActive, onCancel, onConfirm } = useUnsavedForm(
-    form.formState.isDirty,
+    form.formState.isDirty || attachments.isDirty,
   );
 
   async function onSubmit(values: z.infer<typeof EventEmailEditFormSchema>) {
+    const attachmentsResult = await attachments.getIdsForSave();
+    if (!attachmentsResult.success) {
+      toast({
+        title: t("templateSaveFailed"),
+        description: t("attachmentsUploadFailed"),
+        variant: "destructive",
+      });
+      return;
+    }
+
     const updatedMail = {
       ...values,
       triggerValue:
@@ -238,6 +262,7 @@ function EventEmailEditForm({
           : values.triggerValue,
       // NOTE: Simple emails have no schema
       schema: null,
+      attachmentIds: attachmentsResult.attachmentIds,
     };
     const result = await updateEventEmail({
       eventUuid,
@@ -251,6 +276,7 @@ function EventEmailEditForm({
         title: t("templateSaved"),
       });
       form.reset(values);
+      attachments.markSaved(attachmentsResult.attachmentIds);
     } else {
       toast({
         title: t("templateSaveFailed"),
@@ -399,11 +425,15 @@ function EventEmailEditForm({
               </FormItem>
             )}
           />
+          <EmailAttachmentsField
+            attachments={attachments}
+            disabled={form.formState.isSubmitting}
+          />
         </div>
         <Button
           type="submit"
           variant="eventDefault"
-          disabled={form.formState.isSubmitting}
+          disabled={form.formState.isSubmitting || attachments.isUploading}
         >
           {form.formState.isSubmitting ? (
             <Loader className="animate-spin" />

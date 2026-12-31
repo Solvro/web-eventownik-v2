@@ -9,6 +9,7 @@ import { createOverrides } from "@/components/editor/overrides";
 import type { MessageTag } from "@/lib/message-tags";
 import type { Attribute } from "@/types/attributes";
 import type { PuckData, PuckEventData, PuckMutationData } from "@/types/editor";
+import type { EmailAttachment } from "@/types/emails";
 import type { EventForm } from "@/types/forms";
 
 interface BlockEditorProps {
@@ -18,6 +19,8 @@ interface BlockEditorProps {
   attributes: Pick<Attribute, "uuid" | "name">[];
   mutationData: PuckMutationData;
   eventData: PuckEventData;
+  /** Attachments of the edited template */
+  savedAttachments?: EmailAttachment[];
 }
 
 // Render Puck editor
@@ -28,6 +31,7 @@ function Editor({
   attributes,
   mutationData,
   eventData,
+  savedAttachments = [],
 }: BlockEditorProps) {
   const t = useTranslations("Editor");
   const tEmailTriggers = useTranslations("EmailTriggers");
@@ -62,7 +66,10 @@ function Editor({
         },
       }}
     >
-      <PuckComposition mutationData={mutationData} />
+      <PuckComposition
+        mutationData={mutationData}
+        savedAttachments={savedAttachments}
+      />
     </Puck>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
+import { useAtom } from "jotai";
 import { LayoutTemplate, SquarePlus, Type } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import type { SetStateAction } from "react";
 
 import { newEventEmailTemplateAtom } from "@/atoms/new-email-template-atom";
 import { Button } from "@/components/ui/button";
@@ -14,8 +16,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { UnsavedChangesAlert } from "@/components/unsaved-changes-alert";
+import { useEmailAttachments } from "@/hooks/use-email-attachments";
 import { useUnsavedAtom } from "@/hooks/use-unsaved";
 import type { Attribute } from "@/types/attributes";
+import type { EmailAttachmentItem } from "@/types/emails";
 import type { EventForm } from "@/types/forms";
 import type { Ticket } from "@/types/tickets";
 
@@ -45,6 +49,26 @@ function CreateEmailTemplateForm({
   const { isDirty, isGuardActive, onCancel, onConfirm } = useUnsavedAtom(
     newEventEmailTemplateAtom,
   );
+
+  const [newEmailTemplate, setNewEmailTemplate] = useAtom(
+    newEventEmailTemplateAtom,
+  );
+  const setAttachmentItems = useCallback(
+    (update: SetStateAction<EmailAttachmentItem[]>) => {
+      setNewEmailTemplate((previous) => ({
+        ...previous,
+        attachments:
+          typeof update === "function" ? update(previous.attachments) : update,
+      }));
+    },
+    [setNewEmailTemplate],
+  );
+  // Kept here and not in the last step, so going back doesn't lose the uploaded files
+  const attachments = useEmailAttachments({
+    eventUuid,
+    items: newEmailTemplate.attachments,
+    setItems: setAttachmentItems,
+  });
 
   const isSimpleDialogOpen = dialogMode === "simple";
 
@@ -148,6 +172,7 @@ function CreateEmailTemplateForm({
             onCancel={onCancel}
             onConfirm={() => {
               setCurrentStep(0);
+              attachments.reset();
               onConfirm();
             }}
           />
@@ -163,6 +188,7 @@ function CreateEmailTemplateForm({
             )}
             {currentStep === 1 && (
               <MessageContentForm
+                attachments={attachments}
                 attributes={attributes}
                 eventForms={eventForms}
                 eventTickets={eventTickets}
