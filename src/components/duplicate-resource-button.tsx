@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 
 // Radix's default toast duration
 const RESULT_TOAST_DURATION_MS = 5000;
+// Warnings list what the user has to add to the copy, so they need more time to read
+const WARNINGS_TOAST_DURATION_MS = 20_000;
 
 interface DuplicateResourceButtonProps {
   resourceName: string;
@@ -57,15 +59,22 @@ function DuplicateResourceButton({
       result.success
         ? {
             id: progressToast.id,
-            title: t("resourceDuplicated", { resourceType }),
-            description:
-              result.warnings === undefined
-                ? t("resourceDuplicatedWithName", {
+            ...(result.warnings === undefined
+              ? {
+                  title: t("resourceDuplicated", { resourceType }),
+                  description: t("resourceDuplicatedWithName", {
                     resourceType,
                     resourceName,
-                  })
-                : result.warnings.map((w) => t(w.key, w.values)).join("\n"),
-            duration: RESULT_TOAST_DURATION_MS,
+                  }),
+                  duration: RESULT_TOAST_DURATION_MS,
+                }
+              : {
+                  title: t("resourceDuplicatedWithWarnings", { resourceType }),
+                  description: result.warnings
+                    .map((w) => t(w.key, w.values))
+                    .join("\n"),
+                  duration: WARNINGS_TOAST_DURATION_MS,
+                }),
           }
         : {
             id: progressToast.id,

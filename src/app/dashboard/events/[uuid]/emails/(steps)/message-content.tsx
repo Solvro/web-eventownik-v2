@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { newEventEmailTemplateAtom } from "@/atoms/new-email-template-atom";
 import { WysiwygEditor } from "@/components/editor";
+import { EmailAttachmentsField } from "@/components/email-attachments-field";
 import { FormContainer } from "@/components/forms/form-container";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useAutoSave } from "@/hooks/use-autosave";
+import type { EmailAttachments } from "@/hooks/use-email-attachments";
 import { useToast } from "@/hooks/use-toast";
 import { translateOrFallback } from "@/i18n/utils";
 import {
@@ -76,6 +78,7 @@ export function getTitlePlaceholder(
 
 function MessageContentForm({
   eventUuid,
+  attachments,
   attributes,
   eventForms,
   eventTickets,
@@ -84,6 +87,7 @@ function MessageContentForm({
   setCurrentStep,
 }: {
   eventUuid: string;
+  attachments: EmailAttachments;
   attributes: Attribute[];
   eventForms: EventForm[];
   eventTickets: Ticket[];
@@ -117,13 +121,27 @@ function MessageContentForm({
   async function onSubmit(
     values: z.infer<typeof EventEmailTemplateContentSchema>,
   ) {
+    const attachmentsResult = await attachments.getIdsForSave();
+    if (!attachmentsResult.success) {
+      toast({
+        title: t("templateAddFailed"),
+        description: t("attachmentsUploadFailed"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const { trigger, triggerValue, triggerValue2 } = newEmailTemplate;
     const result = await createEventEmail({
       eventUuid,
       emailTemplate: {
-        ...newEmailTemplate,
+        trigger,
+        triggerValue,
+        triggerValue2,
         ...values,
         // NOTE: Simple emails have no schema
         schema: null,
+        attachmentIds: attachmentsResult.attachmentIds,
       },
     });
 
@@ -140,7 +158,9 @@ function MessageContentForm({
         trigger: "MANUAL",
         triggerValue: null,
         triggerValue2: null,
+        attachments: [],
       });
+      attachments.reset();
 
       setDialogOpen(false);
       setCurrentStep(0);
@@ -235,6 +255,10 @@ function MessageContentForm({
               </FormItem>
             )}
           />
+          <EmailAttachmentsField
+            attachments={attachments}
+            disabled={form.formState.isSubmitting}
+          />
           <div className="flex justify-between">
             <Button
               variant="eventGhost"
@@ -246,7 +270,7 @@ function MessageContentForm({
             <Button
               type="submit"
               variant="eventDefault"
-              disabled={form.formState.isSubmitting}
+              disabled={form.formState.isSubmitting || attachments.isUploading}
             >
               {form.formState.isSubmitting ? (
                 <Loader className="animate-spin" />

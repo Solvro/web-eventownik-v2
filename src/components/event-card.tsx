@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Calendar1,
   CircleHelpIcon,

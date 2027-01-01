@@ -85,6 +85,7 @@ export default async function EventMailEditPage({
       forms={forms}
       attributes={attributes}
       initialData={initialData}
+      savedAttachments={emailToEdit.attachments}
       mutationData={{
         emailUuid: emailToEdit.id,
         eventUuid: uuid,

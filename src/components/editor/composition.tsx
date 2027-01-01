@@ -2,7 +2,11 @@
 
 import { Drawer, Puck, Render, createUsePuck } from "@puckeditor/core";
 import "@puckeditor/core/no-external.css";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   ArrowLeft,
   Columns2,
@@ -24,19 +28,23 @@ import {
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type * as z from "zod";
 
 import {
   createEventEmail,
   updateEventEmail,
 } from "@/app/dashboard/events/[uuid]/emails/actions";
+import { useEmailAttachments } from "@/hooks/use-email-attachments";
+import type { EmailAttachments } from "@/hooks/use-email-attachments";
 import { useToast } from "@/hooks/use-toast";
 import { useUnsavedEditor } from "@/hooks/use-unsaved";
 import { translateOrFallback } from "@/i18n/utils";
 import { replaceEmptyParagraphs } from "@/lib/editor";
+import { toEmailAttachmentItems } from "@/lib/email-attachments";
 import { cn } from "@/lib/utils";
 import type { PuckConfig, PuckMutationData } from "@/types/editor";
+import type { EmailAttachment } from "@/types/emails";
 import { emailTemplateSchema } from "@/types/schemas";
 
 import {
@@ -49,6 +57,7 @@ import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { UnsavedChangesAlert } from "../unsaved-changes-alert";
+import { AttachmentsPanel } from "./attachments-panel";
 import { PUCK_ICON_CLASSNAME } from "./common";
 import "./puck-custom-theme.css";
 
@@ -70,7 +79,15 @@ type EmailTemplateFormValues = z.infer<typeof emailTemplateSchema>;
 
 const usePuck = createUsePuck<PuckConfig>();
 
-function SaveButton({ mutationData }: { mutationData: PuckMutationData }) {
+const SAVE_TEMPLATE_MUTATION_KEY = ["saveEmailTemplate"];
+
+function SaveButton({
+  mutationData,
+  attachments,
+}: {
+  mutationData: PuckMutationData;
+  attachments: EmailAttachments;
+}) {
   const t = useTranslations("Editor");
   const tEventDetails = useTranslations("EventDetails");
 
@@ -85,17 +102,25 @@ function SaveButton({ mutationData }: { mutationData: PuckMutationData }) {
   const queryClient = useQueryClient();
 
   const { mutate: publish, isPending } = useMutation({
+    mutationKey: SAVE_TEMPLATE_MUTATION_KEY,
     mutationFn: async (values: EmailTemplateFormValues) => {
+      const attachmentsResult = await attachments.getIdsForSave();
+      if (!attachmentsResult.success) {
+        throw new Error(tEventDetails("attachmentsUploadFailed"));
+      }
+
+      const { attachmentIds } = attachmentsResult;
       const payload = {
         eventUuid: mutationData.eventUuid,
-        emailTemplate: values,
+        emailTemplate: { ...values, attachmentIds },
       };
 
-      return mutationData.mode === "create"
+      const result = await (mutationData.mode === "create"
         ? createEventEmail(payload)
-        : updateEventEmail({ ...payload, mailUuid: mutationData.emailUuid });
+        : updateEventEmail({ ...payload, mailUuid: mutationData.emailUuid }));
+      return { result, attachmentIds };
     },
-    onSuccess: (result) => {
+    onSuccess: ({ result, attachmentIds }) => {
       if (!result.success) {
         toast({
           title: t("error"),
@@ -115,6 +140,7 @@ function SaveButton({ mutationData }: { mutationData: PuckMutationData }) {
       });
 
       setHistories([{ id: "saved", state: appState }]);
+      attachments.markSaved(attachmentIds);
 
       toast({
         title:
@@ -164,14 +190,21 @@ function SaveButton({ mutationData }: { mutationData: PuckMutationData }) {
     publish(parsed.data);
   };
 
-  if (shouldExit) {
-    router.push(`/dashboard/events/${mutationData.eventUuid}/emails`);
-  }
+  // An effect, so the guard already knows there are no unsaved changes when the navigation starts
+  useEffect(() => {
+    if (shouldExit) {
+      router.push(`/dashboard/events/${mutationData.eventUuid}/emails`);
+    }
+  }, [shouldExit, router, mutationData.eventUuid]);
 
   return (
     <>
       <form onSubmit={onSubmit}>
-        <Button variant="outline" type="submit" disabled={isPending}>
+        <Button
+          variant="outline"
+          type="submit"
+          disabled={isPending || attachments.isUploading}
+        >
           {isPending ? <Loader2 className="animate-spin" /> : <Save />}
           {t("save")}
         </Button>
@@ -341,7 +374,9 @@ function BlocksAndSchemaSidebar() {
   );
 }
 
-function FieldsPanel() {
+function FieldsPanel({ attachments }: { attachments: EmailAttachments }) {
+  const isSaving =
+    useIsMutating({ mutationKey: SAVE_TEMPLATE_MUTATION_KEY }) > 0;
   const isVisible = usePuck((s) => s.appState.ui.rightSideBarVisible);
 
   return (
@@ -353,6 +388,7 @@ function FieldsPanel() {
     >
       <div className="overflow-y-auto [&_.tiptap]:bg-transparent! [&>form]:w-58.5">
         <Puck.Fields />
+        <AttachmentsPanel attachments={attachments} disabled={isSaving} />
       </div>
     </ScrollArea>
   );
@@ -362,11 +398,28 @@ function FieldsPanel() {
  * Client component containing all of custom Puck editor UI.
  * This component must be rendered within `<Puck/>` component.
  */
-function PuckComposition({ mutationData }: { mutationData: PuckMutationData }) {
+function PuckComposition({
+  mutationData,
+  savedAttachments,
+}: {
+  mutationData: PuckMutationData;
+  savedAttachments: EmailAttachment[];
+}) {
   const t = useTranslations("Editor");
 
   const hasChanged = usePuck((s) => s.history.hasPast);
-  const { isGuardActive, onCancel, onConfirm } = useUnsavedEditor(hasChanged);
+  const [attachmentItems, setAttachmentItems] = useState(() =>
+    toEmailAttachmentItems(savedAttachments),
+  );
+  const attachments = useEmailAttachments({
+    eventUuid: mutationData.eventUuid,
+    items: attachmentItems,
+    setItems: setAttachmentItems,
+    savedAttachments,
+  });
+  const { isGuardActive, onCancel, onConfirm } = useUnsavedEditor(
+    hasChanged || attachments.isDirty,
+  );
 
   return (
     <div className="flex h-208.75 flex-col">
@@ -384,17 +437,17 @@ function PuckComposition({ mutationData }: { mutationData: PuckMutationData }) {
         </Link>
         <div className="mb-2 flex justify-between">
           <h1 className="mb-4 text-3xl font-bold">{t("templateEditor")}</h1>
-          <SaveButton mutationData={mutationData} />
+          <SaveButton mutationData={mutationData} attachments={attachments} />
         </div>
       </div>
-      <div className="flex h-208.75 grow flex-col rounded-xl border border-(--event-primary-color)/50 bg-(--event-primary-color)/5">
+      <div className="flex h-208.75 min-h-0 grow flex-col rounded-xl border border-(--event-primary-color)/50 bg-(--event-primary-color)/5">
         <Toolbar />
-        <div className="flex max-h-181 grow">
+        <div className="flex max-h-181 min-h-0 grow">
           <BlocksAndSchemaSidebar />
           <div className="grow">
             <Puck.Preview />
           </div>
-          <FieldsPanel />
+          <FieldsPanel attachments={attachments} />
         </div>
       </div>
     </div>
