@@ -31,9 +31,8 @@ export async function uploadEmailAttachment(
 
   if (!response.ok) {
     console.error(
-      `[uploadEmailAttachment action] Failed to upload an attachment for event ${eventUuid}:`,
-      response.status,
-      await response.text(),
+      "[uploadEmailAttachment action] Failed to upload an attachment:",
+      { eventUuid, status: response.status, body: await response.text() },
     );
     return { success: false, status: response.status };
   }
@@ -65,9 +64,13 @@ export async function deleteEmailAttachment(
 
   if (!response.ok) {
     console.error(
-      `[deleteEmailAttachment action] Failed to delete attachment ${attachmentId} for event ${eventUuid}:`,
-      response.status,
-      await response.text(),
+      "[deleteEmailAttachment action] Failed to delete an attachment:",
+      {
+        eventUuid,
+        attachmentId,
+        status: response.status,
+        body: await response.text(),
+      },
     );
   }
 
