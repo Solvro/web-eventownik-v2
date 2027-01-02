@@ -1,12 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Turnstile } from "@marsidev/react-turnstile";
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
+import { Turnstile } from "@marsidev/react-turnstile";
 import { Ban, Loader2, UserPlus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FieldErrors } from "react-hook-form";
 import { useForm } from "react-hook-form";
@@ -188,6 +189,24 @@ interface ParticipantFormProps {
   userData?: PublicParticipant;
   eventBlocks?: Block[];
   editMode?: boolean;
+  /**
+   * Set to false for authenticated (dashboard) submissions which don't require Turnstile
+   */
+  withCaptcha?: boolean;
+  /**
+   * Called after a successful submission instead of showing the success screen
+   */
+  onSuccess?: () => void;
+  /**
+   * Values that override the defaults derived from `userData`
+   */
+  initialValues?: Record<string, unknown>;
+  registrationDateTime?: ReactNode;
+  /**
+   * Overrides the default submit button label
+   */
+  submitLabel?: string;
+  className?: string;
   eventSlug?: string;
   termsLink?: string | null;
 }
@@ -201,6 +220,12 @@ export function ParticipantForm({
   userData,
   eventBlocks = [],
   editMode = false,
+  withCaptcha = true,
+  onSuccess,
+  initialValues,
+  registrationDateTime,
+  submitLabel,
+  className,
   companions,
   eventSlug = "",
   termsLink,
@@ -226,7 +251,7 @@ export function ParticipantForm({
   const pendingFormData = useRef<z.infer<typeof formSchema> | null>(null);
   const captchaRef = useRef<TurnstileInstance>(null);
 
-  const submitText = editMode ? t("save") : t("register");
+  const submitText = submitLabel ?? (editMode ? t("save") : t("register"));
   const submittingText = editMode ? t("saving") : t("registering");
   const successMessage = editMode ? t("saved") : t("registrationSuccess");
 
@@ -325,6 +350,7 @@ export function ParticipantForm({
       ),
       ...(includeGdpr && { gdprConsent: false }),
       ...(includeTerms && { termsAccepted: false }),
+      ...initialValues,
     },
   });
 
@@ -574,7 +600,7 @@ export function ParticipantForm({
    */
   async function submitWithCaptcha(
     values: z.infer<typeof formSchema>,
-    token: string,
+    token?: string,
   ) {
     // When editing, send only the fields the participant changed. The backend keeps omitted
     // attributes as they are, while an empty value erases them (and deletes stored files)
@@ -597,6 +623,11 @@ export function ParticipantForm({
       );
       if (result.success) {
         setFiles([]);
+        if (onSuccess !== undefined) {
+          form.reset();
+          onSuccess();
+          return;
+        }
         if (editMode) {
           form.reset(values);
         }
@@ -798,6 +829,11 @@ export function ParticipantForm({
       return;
     }
 
+    if (!withCaptcha) {
+      await submitWithCaptcha(values);
+      return;
+    }
+
     if (captchaToken === null) {
       pendingFormData.current = values;
 
@@ -854,11 +890,12 @@ export function ParticipantForm({
           control={form.control}
           name={formDefinition.attribute.uuid}
           render={({ field }) => (
-            <>
-              <FormItem
+            <FormItem>
+              <div
                 className={cn(
                   formDefinition.attribute.type === "checkbox" &&
                     "flex flex-row-reverse items-start justify-end space-y-0",
+                  "w-full",
                 )}
               >
                 <FormLabel htmlFor={formDefinition.attribute.uuid}>
@@ -915,7 +952,7 @@ export function ParticipantForm({
                     />
                   )}
                 </FormControl>
-              </FormItem>
+              </div>
               <FormMessage className="text-sm text-red-500">
                 {translateOrFallback(
                   t,
@@ -928,7 +965,7 @@ export function ParticipantForm({
                   },
                 )}
               </FormMessage>
-            </>
+            </FormItem>
           )}
         />
       );
@@ -939,9 +976,11 @@ export function ParticipantForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleFormSubmit)}
-        className="w-full max-w-md space-y-4"
+        className={cn("w-full max-w-md space-y-4", className)}
       >
         {includeEmail ? renderEmailField("email", t("emailPlaceholder")) : null}
+
+        {registrationDateTime}
 
         {canPickBlocksForGroup ? (
           <div className="flex flex-row items-start gap-3 rounded-lg border border-(--event-primary-color)/60 p-4">
@@ -1232,19 +1271,21 @@ export function ParticipantForm({
           </FormMessage>
         )}
 
-        <Turnstile
-          ref={captchaRef}
-          siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITEKEY ?? ""}
-          options={{ appearance: "interaction-only", size: "flexible" }}
-          onSuccess={handleCaptchaVerify}
-          onExpire={() => {
-            setCaptchaToken(null);
-          }}
-          onError={(captchaError) => {
-            console.error("Captcha error occurred:", captchaError);
-            setDidCaptchaFail(true);
-          }}
-        />
+        {withCaptcha ? (
+          <Turnstile
+            ref={captchaRef}
+            siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITEKEY ?? ""}
+            options={{ appearance: "interaction-only", size: "flexible" }}
+            onSuccess={handleCaptchaVerify}
+            onExpire={() => {
+              setCaptchaToken(null);
+            }}
+            onError={(captchaError) => {
+              console.error("Captcha error occurred:", captchaError);
+              setDidCaptchaFail(true);
+            }}
+          />
+        ) : null}
 
         {didCaptchaFail ? (
           <Button
